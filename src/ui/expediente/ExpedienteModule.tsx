@@ -17,17 +17,29 @@ type ModalState =
   | { type: 'edit'; doc: CaseDocument }
   | { type: 'compare'; field: FieldKey };
 
-export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExtractor; onBack: () => void }) {
+export function ExpedienteModule({
+  extractor,
+  onBack,
+  callActive: externalCallActive,
+  onToggleCall,
+}: {
+  extractor: DocumentExtractor;
+  onBack: () => void;
+  callActive?: boolean;
+  onToggleCall?: () => void;
+}) {
   const [caseId, setCaseId] = useState<CaseId>('camila_parcial');
   const [docsByKind, setDocsByKind] = useState<Partial<Record<DocKind, CaseDocument>>>({});
   const [uploadingAll, setUploadingAll] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('soportes');
   const [clarifications, setClarifications] = useState<Partial<Record<FieldKey, ClarificationId>>>({});
-  const [callActive, setCallActive] = useState(false);
+  const [internalCallActive, setInternalCallActive] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
 
   const docs = useMemo(() => DOC_ORDER.flatMap((k) => (docsByKind[k] ? [docsByKind[k]] : [])), [docsByKind]);
+  const callActive = externalCallActive ?? internalCallActive;
+  const toggleCall = onToggleCall ?? (() => setInternalCallActive((v) => !v));
   const rows = useMemo(() => buildBackingMap(docs), [docs]);
   const alerts = useMemo(() => buildAlerts(docs), [docs]);
   const activeCase = SYNTHETIC_CASES.find((c) => c.id === caseId)!;
@@ -87,7 +99,7 @@ export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExt
         <span className="tiny muted">{activeCase.description}</span>
       </div>
 
-      <button className="call-toggle no-print" aria-pressed={callActive} onClick={() => setCallActive((v) => !v)}>
+      <button className="call-toggle no-print" aria-pressed={callActive} onClick={toggleCall}>
         <span>📞 Simular llamada activa</span>
         <span className="switch" aria-hidden="true" />
       </button>

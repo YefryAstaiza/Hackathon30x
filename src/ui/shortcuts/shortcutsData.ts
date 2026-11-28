@@ -1,0 +1,558 @@
+import type { IconName } from '../Icon';
+
+export type SectionCategory = 'freelancer' | 'viajes' | 'dinero';
+
+export type HubId =
+  | 'recargar_home'
+  | 'retirar_plataformas'
+  | 'recargar_fondos'
+  | 'belopay'
+  | 'giro_global'
+  | 'pagar_latam'
+  | 'enviar_cripto'
+  | 'modo_viajero'
+  | 'mis_alcancias'
+  | 'cambiar_orden'
+  | 'gift_cards'
+  | 'escudo_vivo';
+
+export type ShortcutAction =
+  | { type: 'expediente' }
+  | { type: 'hub'; hubId: HubId };
+
+export interface ShortcutItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  isNew?: boolean;
+  action: ShortcutAction;
+}
+
+export interface ShortcutSection {
+  id: SectionCategory;
+  title: string;
+  profileTag: string;
+  items: ShortcutItem[];
+}
+
+export interface HubOption {
+  id: string;
+  title: string;
+  subtitle: string;
+  meta?: string;
+  icon: IconName;
+}
+
+export interface HubDefinition {
+  id: HubId;
+  title: string;
+  icon: IconName;
+  isNew?: boolean;
+  consolidatedBadge: string;
+  description: string;
+  protectsOnCall?: boolean;
+  suggestsExpediente?: boolean;
+  options: HubOption[];
+}
+
+/** 6 principales en Inicio (grilla 3 columnas × 2 filas, sin duplicar el botón central de QR). */
+export const HOME_SHORTCUTS: ShortcutItem[] = [
+  {
+    id: 'home-giro-global',
+    label: 'Giro global',
+    icon: 'globe',
+    action: { type: 'hub', hubId: 'giro_global' },
+  },
+  {
+    id: 'home-enviar-usdt',
+    label: 'Enviar USDT',
+    icon: 'send',
+    action: { type: 'hub', hubId: 'enviar_cripto' },
+  },
+  {
+    id: 'home-pagar-latam',
+    label: 'Pagar en LATAM',
+    icon: 'qr',
+    action: { type: 'hub', hubId: 'pagar_latam' },
+  },
+  {
+    id: 'home-expediente',
+    label: 'Expediente de cobro',
+    icon: 'folder',
+    isNew: true,
+    action: { type: 'expediente' },
+  },
+  {
+    id: 'home-alcancia',
+    label: 'Alcancía',
+    icon: 'piggy',
+    action: { type: 'hub', hubId: 'mis_alcancias' },
+  },
+  {
+    id: 'home-recargar',
+    label: 'Recargar',
+    icon: 'download',
+    action: { type: 'hub', hubId: 'recargar_home' },
+  },
+];
+
+/** 12 atajos centralizados en 3 bloques de 4 columnas (reemplazan las 24 funciones dispersas). */
+export const SHORTCUT_SECTIONS: ShortcutSection[] = [
+  {
+    id: 'freelancer',
+    title: 'Cobrar y recargar',
+    profileTag: 'Freelancer',
+    items: [
+      {
+        id: 'sec-expediente',
+        label: 'Expediente de cobro',
+        icon: 'folderCheck',
+        isNew: true,
+        action: { type: 'expediente' },
+      },
+      {
+        id: 'sec-retirar-plataformas',
+        label: 'Retirar plataformas',
+        icon: 'briefcase',
+        action: { type: 'hub', hubId: 'retirar_plataformas' },
+      },
+      {
+        id: 'sec-recargar-fondos',
+        label: 'Recargar fondos',
+        icon: 'arrowDownToLine',
+        action: { type: 'hub', hubId: 'recargar_fondos' },
+      },
+      {
+        id: 'sec-belopay',
+        label: 'belopay',
+        icon: 'store',
+        action: { type: 'hub', hubId: 'belopay' },
+      },
+    ],
+  },
+  {
+    id: 'viajes',
+    title: 'Cruzar fronteras y viajar',
+    profileTag: 'Migrante y Turista',
+    items: [
+      {
+        id: 'sec-giro-global',
+        label: 'Giro global',
+        icon: 'globe',
+        action: { type: 'hub', hubId: 'giro_global' },
+      },
+      {
+        id: 'sec-pagar-latam',
+        label: 'Pagar en LATAM',
+        icon: 'qr',
+        action: { type: 'hub', hubId: 'pagar_latam' },
+      },
+      {
+        id: 'sec-enviar-cripto',
+        label: 'Enviar cripto',
+        icon: 'send',
+        action: { type: 'hub', hubId: 'enviar_cripto' },
+      },
+      {
+        id: 'sec-modo-viajero',
+        label: 'Modo Viajero',
+        icon: 'plane',
+        action: { type: 'hub', hubId: 'modo_viajero' },
+      },
+    ],
+  },
+  {
+    id: 'dinero',
+    title: 'Usar y proteger tu dinero',
+    profileTag: 'Ahorro, Cambio y Seguridad',
+    items: [
+      {
+        id: 'sec-mis-alcancias',
+        label: 'Mis alcancías',
+        icon: 'piggy',
+        action: { type: 'hub', hubId: 'mis_alcancias' },
+      },
+      {
+        id: 'sec-cambiar-orden',
+        label: 'Cambiar y orden',
+        icon: 'arrowLeftRight',
+        action: { type: 'hub', hubId: 'cambiar_orden' },
+      },
+      {
+        id: 'sec-gift-cards',
+        label: 'Gift Cards',
+        icon: 'gift',
+        action: { type: 'hub', hubId: 'gift_cards' },
+      },
+      {
+        id: 'sec-escudo-vivo',
+        label: 'Escudo en vivo',
+        icon: 'shieldCheck',
+        isNew: true,
+        action: { type: 'hub', hubId: 'escudo_vivo' },
+      },
+    ],
+  },
+];
+
+export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
+  recargar_home: {
+    id: 'recargar_home',
+    title: 'Recargar',
+    icon: 'download',
+    consolidatedBadge: 'Unifica 5 vías de ingreso',
+    description: 'Elige cómo ingresar dinero a tu cuenta sin buscar en menús separados.',
+    suggestsExpediente: true,
+    options: [
+      {
+        id: 'payoneer',
+        title: 'Retirar de Payoneer',
+        subtitle: 'Trae tu saldo freelance directo a USD₮.',
+        meta: 'Comisión publicada: 4%',
+        icon: 'briefcase',
+      },
+      {
+        id: 'ach_usd',
+        title: 'Fondos desde EE. UU. (ACH)',
+        subtitle: 'Recibe por cuenta en dólares o link de cobro instantáneo.',
+        meta: 'ACH / FedNow: 3 USD',
+        icon: 'landmark',
+      },
+      {
+        id: 'pesos_local',
+        title: 'Recargar pesos (Bre-B / local)',
+        subtitle: 'Transferencia inmediata desde cuentas o billeteras locales.',
+        meta: 'Acreditación al instante',
+        icon: 'arrowDownToLine',
+      },
+      {
+        id: 'cripto_in',
+        title: 'Recargar USDT o BTC',
+        subtitle: 'Deposita por red Polygon, Tron (TRC20), Arbitrum o Lightning.',
+        meta: 'Multired disponible',
+        icon: 'coins',
+      },
+    ],
+  },
+  retirar_plataformas: {
+    id: 'retirar_plataformas',
+    title: 'Retirar plataformas',
+    icon: 'briefcase',
+    consolidatedBadge: 'Unifica 3 accesos freelance',
+    description: 'Todos tus cobros del exterior y plataformas digitales en un solo lugar.',
+    suggestsExpediente: true,
+    options: [
+      {
+        id: 'payoneer_withdraw',
+        title: 'Retirar de Payoneer',
+        subtitle: 'Vincula tu cuenta y acredita tus fondos en minutos.',
+        meta: 'Comisión publicada: 4%',
+        icon: 'briefcase',
+      },
+      {
+        id: 'us_account',
+        title: 'Cuenta EE. UU. (ACH / Wire)',
+        subtitle: 'Datos de ruta para recibir pagos de empresas o nómina.',
+        meta: 'ACH: 3 USD · Wire: 20 USD',
+        icon: 'landmark',
+      },
+      {
+        id: 'us_links',
+        title: 'Links desde EE. UU.',
+        subtitle: 'Comparte un enlace y cobra desde tarjetas o cuentas de EE. UU.',
+        meta: 'Cobro por link',
+        icon: 'link',
+      },
+    ],
+  },
+  recargar_fondos: {
+    id: 'recargar_fondos',
+    title: 'Recargar fondos',
+    icon: 'arrowDownToLine',
+    consolidatedBadge: 'Unifica 3 tipos de depósito',
+    description: 'Ingresa moneda local o criptomonedas desde un único selector.',
+    options: [
+      {
+        id: 'breb_local',
+        title: 'Recargar pesos (Bre-B / local)',
+        subtitle: 'Usa tu llave Bre-B o transferencia bancaria local.',
+        meta: 'Sin comisión de ingreso',
+        icon: 'arrowDownToLine',
+      },
+      {
+        id: 'usdt_deposit',
+        title: 'Recargar USDT',
+        subtitle: 'Dirección única para Tron (TRC20), Polygon, Arbitrum o ERC20.',
+        meta: 'Acreditación rápida',
+        icon: 'coins',
+      },
+      {
+        id: 'btc_deposit',
+        title: 'Recargar BTC',
+        subtitle: 'Recibe Bitcoin al instante por Lightning Network o red nativa.',
+        meta: 'Lightning / On-chain',
+        icon: 'zap',
+      },
+    ],
+  },
+  belopay: {
+    id: 'belopay',
+    title: 'belopay',
+    icon: 'store',
+    consolidatedBadge: 'Cobros comerciales unificados',
+    description: 'Cobra a tus clientes por link o QR en pesos, reales o cripto.',
+    options: [
+      {
+        id: 'payment_link',
+        title: 'Link de cobro multimoneda',
+        subtitle: 'Genera un enlace para cobrar ventas o servicios a distancia.',
+        meta: 'Pesos, reales o USD₮',
+        icon: 'link',
+      },
+      {
+        id: 'merchant_qr',
+        title: 'QR presencial de comercio',
+        subtitle: 'Muestra tu código en mostrador y recibe confirmación inmediata.',
+        meta: 'Liquidación instantánea',
+        icon: 'qr',
+      },
+      {
+        id: 'receipts_log',
+        title: 'Comprobantes y conciliación',
+        subtitle: 'Descarga el detalle de tus ventas listo para contabilidad.',
+        meta: 'Historial belopay',
+        icon: 'receipt',
+      },
+    ],
+  },
+  giro_global: {
+    id: 'giro_global',
+    title: 'Giro global',
+    icon: 'globe',
+    consolidatedBadge: 'Reemplaza la lista "Cruza fronteras"',
+    description: 'Un solo flujo con selector de destino para enviar moneda local al exterior.',
+    protectsOnCall: true,
+    options: [
+      {
+        id: 'sepa_eur',
+        title: 'Enviar Euros (SEPA)',
+        subtitle: 'Transferencias a cuentas propias, nómina o empresas en Europa.',
+        meta: 'Zona Euro · SEPA',
+        icon: 'landmark',
+      },
+      {
+        id: 'bolivares',
+        title: 'Enviar Bolívares',
+        subtitle: 'Envío directo con acreditación rápida en moneda local.',
+        meta: 'Tipo de cambio en vivo',
+        icon: 'globe',
+      },
+      {
+        id: 'latam_50',
+        title: 'Enviar Pesos / Reales a +50 países',
+        subtitle: 'Giros internacionales en moneda local a cuentas bancarias y billeteras.',
+        meta: '+50 destinos activos',
+        icon: 'send',
+      },
+    ],
+  },
+  pagar_latam: {
+    id: 'pagar_latam',
+    title: 'Pagar en LATAM',
+    icon: 'qr',
+    consolidatedBadge: 'Unifica 3 medios de pago de viaje',
+    description: 'Paga como local en comercios de toda la región usando tu saldo en USD₮.',
+    options: [
+      {
+        id: 'pix_brasil',
+        title: 'Pagar con Pix (Brasil)',
+        subtitle: 'Escanea cualquier QR Pix o ingresa llave CPF, CNPJ, correo o celular.',
+        meta: 'Conversión instantánea a BRL',
+        icon: 'qr',
+      },
+      {
+        id: 'qr_interoperable',
+        title: 'QR interoperable (AR, BO, CO, PE)',
+        subtitle: 'Un mismo lector para redes QR de Argentina, Bolivia, Colombia y Perú.',
+        meta: 'Sin cambiar efectivo',
+        icon: 'scan',
+      },
+      {
+        id: 'belo_air',
+        title: 'belo air (NFC)',
+        subtitle: 'Pago por cercanía acercando tu teléfono a terminales sin contacto.',
+        meta: 'Contacto rápido NFC',
+        icon: 'smartphoneNfc',
+      },
+    ],
+  },
+  enviar_cripto: {
+    id: 'enviar_cripto',
+    title: 'Enviar cripto',
+    icon: 'send',
+    consolidatedBadge: 'Unifica USDT, BTC y $belotag',
+    description: 'Envía criptomonedas a billeteras externas o gratis a otro usuario de belo.',
+    protectsOnCall: true,
+    options: [
+      {
+        id: 'belotag_send',
+        title: 'Enviar por $belotag',
+        subtitle: 'Transferencia interna instantánea y sin comisión usando el alias.',
+        meta: '0% comisión · Inmediato',
+        icon: 'zap',
+      },
+      {
+        id: 'usdt_send',
+        title: 'Enviar USDT',
+        subtitle: 'Elige red Tron (TRC20), Polygon, Arbitrum, Optimism o Ethereum.',
+        meta: 'Selector inteligente de red',
+        icon: 'send',
+      },
+      {
+        id: 'btc_lightning',
+        title: 'Enviar BTC (Lightning)',
+        subtitle: 'Pagos sobre red Lightning en segundos o retiro a billetera Bitcoin.',
+        meta: 'Lightning / On-chain',
+        icon: 'coins',
+      },
+    ],
+  },
+  modo_viajero: {
+    id: 'modo_viajero',
+    title: 'Modo Viajero',
+    icon: 'plane',
+    consolidatedBadge: 'Unifica 3 servicios para turistas',
+    description: 'Conectividad, alojamiento y movilidad agrupados para tu próximo destino.',
+    options: [
+      {
+        id: 'esim_global',
+        title: 'Comprar eSIM',
+        subtitle: 'Activa planes de datos en +150 países sin cambiar tu tarjeta SIM.',
+        meta: 'Instalación digital en 1 min',
+        icon: 'smartphoneNfc',
+      },
+      {
+        id: 'belo_travel',
+        title: 'Hospedajes 60% OFF (belo Travel)',
+        subtitle: 'Reserva hoteles y estadías con tarifas preferenciales pagando desde belo.',
+        meta: 'Hasta 60% de ahorro',
+        icon: 'bed',
+      },
+      {
+        id: 'uber_travel',
+        title: 'Gift Card Uber',
+        subtitle: 'Carga créditos de viaje al instante sin depender de tarjetas internacionales.',
+        meta: 'Código inmediato',
+        icon: 'gift',
+      },
+    ],
+  },
+  mis_alcancias: {
+    id: 'mis_alcancias',
+    title: 'Mis alcancías',
+    icon: 'piggy',
+    consolidatedBadge: 'Unifica metas y compra recurrente',
+    description: 'Separa tus ahorros por objetivo y automatiza tus compras periódicas.',
+    options: [
+      {
+        id: 'metas_rendimiento',
+        title: 'Metas de ahorro y rendimientos',
+        subtitle: 'Crea alcancías personalizadas (Impuestos, Viaje, Reserva) generando rendimiento diario.',
+        meta: 'Rendimientos activos en USD₮',
+        icon: 'piggy',
+      },
+      {
+        id: 'compra_automatica',
+        title: 'Compra automática',
+        subtitle: 'Programa compras recurrentes semanales o mensuales de USD₮ o BTC.',
+        meta: 'Ahorro en piloto automático',
+        icon: 'repeat',
+      },
+    ],
+  },
+  cambiar_orden: {
+    id: 'cambiar_orden',
+    title: 'Cambiar y orden',
+    icon: 'arrowLeftRight',
+    consolidatedBadge: 'Unifica conversión y prioridad de pago',
+    description: 'Convierte saldos al instante o define qué moneda se descuenta primero.',
+    options: [
+      {
+        id: 'intercambiar',
+        title: 'Intercambiar monedas',
+        subtitle: 'Convierte entre pesos, USD₮ y BTC con cotización garantizada en pantalla.',
+        meta: 'Conversión instantánea',
+        icon: 'arrowLeftRight',
+      },
+      {
+        id: 'monedas_pago',
+        title: 'Monedas de pago (Orden de descuento)',
+        subtitle: 'Elige en qué orden se usan tus saldos al pagar con QR o tarjeta.',
+        meta: 'Actual: 1° USD₮ · 2° Pesos · 3° BTC',
+        icon: 'coins',
+      },
+    ],
+  },
+  gift_cards: {
+    id: 'gift_cards',
+    title: 'Gift Cards',
+    icon: 'gift',
+    consolidatedBadge: 'Unifica 4 accesos de tarjetas y beneficios',
+    description: 'Todas tus tarjetas de regalo y alianzas en un solo catálogo ordenado.',
+    options: [
+      {
+        id: 'gc_uber',
+        title: 'Gift Card Uber',
+        subtitle: 'Saldo prepago para viajes en Uber y pedidos en Uber Eats.',
+        meta: 'Entrega inmediata',
+        icon: 'gift',
+      },
+      {
+        id: 'gc_steam',
+        title: 'Gift Card Steam',
+        subtitle: 'Recarga tu billetera de Steam para juegos y contenido digital.',
+        meta: 'Código redimible al instante',
+        icon: 'sparkles',
+      },
+      {
+        id: 'gc_otras',
+        title: 'Otras Gift Cards',
+        subtitle: 'Streaming, tiendas internacionales, gaming y suscripciones.',
+        meta: '+100 marcas disponibles',
+        icon: 'store',
+      },
+      {
+        id: 'beneficios_belo',
+        title: 'Beneficios belo',
+        subtitle: 'Descuentos exclusivos y promociones activas para tu cuenta.',
+        meta: 'Club de beneficios',
+        icon: 'trend',
+      },
+    ],
+  },
+  escudo_vivo: {
+    id: 'escudo_vivo',
+    title: 'Escudo en vivo',
+    icon: 'shieldCheck',
+    isNew: true,
+    consolidatedBadge: 'Seguridad contextual proactiva',
+    description: 'Protección en tiempo real frente a ingeniería social durante llamadas y pausa de emergencia en 1 clic.',
+    protectsOnCall: true,
+    options: [
+      {
+        id: 'detector_llamadas',
+        title: 'Detector de llamadas activas',
+        subtitle: 'Muestra alertas preventivas en Giro global y envíos cuando tu línea está en una llamada, sin escuchar ni grabar audio.',
+        meta: 'Privacidad 100% local',
+        icon: 'phoneCall',
+      },
+      {
+        id: 'pausa_emergencia',
+        title: 'Pausa preventiva en 1 clic',
+        subtitle: 'Congela temporalmente retiros y envíos salientes si sospechas de una estafa o extravías tu celular.',
+        meta: 'Reversible con biometría',
+        icon: 'lock',
+      },
+    ],
+  },
+};

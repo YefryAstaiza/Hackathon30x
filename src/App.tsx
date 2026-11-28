@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SyntheticExtractor } from './adapters/syntheticExtractor';
 import { BottomNav, type Tab } from './ui/BottomNav';
 import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
@@ -6,22 +6,55 @@ import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
 import { AgentChat } from './ui/screens/AgentChat';
+import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
+import type { HubId } from './ui/shortcuts/shortcutsData';
 
 type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
   const [screen, setScreen] = useState<Screen>('inicio');
+  const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
+  const [callActive, setCallActive] = useState(false);
+  const [emergencyPaused, setEmergencyPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 2400);
+    const id = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(id);
   }, [toast]);
 
-  const outOfScope = (feature: string) => setToast(`${feature}: fuera del alcance de este prototipo.`);
+  const outOfScope = useCallback(
+    (feature: string) => setToast(`${feature}: fuera del alcance de este prototipo.`),
+    [],
+  );
+
+  const closeSheet = useCallback(() => setSheetRoute(null), []);
+
+  const openHub = useCallback((hubId: HubId) => {
+    setSheetRoute({ view: 'hub', hubId, fromCatalog: false });
+  }, []);
+
+  const startExpediente = useCallback(() => {
+    setSheetRoute(null);
+    setScreen('expediente');
+  }, []);
+
+  const toggleEmergencyPause = useCallback(() => {
+    setEmergencyPaused((prev) => {
+      const next = !prev;
+      setToast(
+        next
+          ? 'Pausa preventiva activada: envíos salientes protegidos.'
+          : 'Pausa preventiva desactivada.',
+      );
+      return next;
+    });
+  }, []);
+
   const showNav = screen === 'inicio';
+  const isSheetOpen = sheetRoute !== null;
 
   function selectTab(tab: Tab) {
     if (tab === 'inicio') setScreen('inicio');
@@ -31,24 +64,58 @@ export default function App() {
 
   return (
     <div className="phone">
-      <main className={`screen ${showNav ? 'with-nav' : ''}`}>
+      <main className={`screen ${showNav ? 'with-nav' : ''}`} inert={isSheetOpen || undefined}>
         {screen === 'inicio' && (
-          <Home onStartCase={() => setScreen('expediente')} onHelp={() => setScreen('ayuda')} onOutOfScope={outOfScope} />
+          <Home
+            emergencyPaused={emergencyPaused}
+            onStartCase={startExpediente}
+            onOpenCatalog={() => setSheetRoute({ view: 'catalog' })}
+            onOpenHub={openHub}
+            onHelp={() => setScreen('ayuda')}
+            onOutOfScope={outOfScope}
+          />
         )}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
-            onStartCase={() => setScreen('expediente')}
+            onStartCase={startExpediente}
             onPaused={() => setScreen('pausa')}
             onOutOfScope={outOfScope}
           />
         )}
         {screen === 'chat' && <AgentChat onBack={() => setScreen('inicio')} />}
-        {screen === 'pausa' && <PausedAccount onBack={() => setScreen('ayuda')} onStartCase={() => setScreen('expediente')} />}
-        {screen === 'expediente' && <ExpedienteModule extractor={extractor} onBack={() => setScreen('inicio')} />}
+        {screen === 'pausa' && <PausedAccount onBack={() => setScreen('ayuda')} onStartCase={startExpediente} />}
+        {screen === 'expediente' && (
+          <ExpedienteModule
+            extractor={extractor}
+            onBack={() => setScreen('inicio')}
+            callActive={callActive}
+            onToggleCall={() => setCallActive((v) => !v)}
+          />
+        )}
       </main>
+
+      {showNav && (
+        <div inert={isSheetOpen || undefined}>
+          <BottomNav active="inicio" onSelect={selectTab} onQr={() => setScreen('chat')} />
+        </div>
+      )}
+
+      {sheetRoute && (
+        <ShortcutsSheet
+          route={sheetRoute}
+          callActive={callActive}
+          emergencyPaused={emergencyPaused}
+          onToggleCall={() => setCallActive((v) => !v)}
+          onToggleEmergencyPause={toggleEmergencyPause}
+          onNavigate={setSheetRoute}
+          onClose={closeSheet}
+          onStartExpediente={startExpediente}
+          onSelectHubOption={(msg) => setToast(`Seleccionado: ${msg}`)}
+        />
+      )}
+
       {toast && <div className="toast" role="status">{toast}</div>}
-      {showNav && <BottomNav active="inicio" onSelect={selectTab} onQr={() => setScreen('chat')} />}
     </div>
   );
 }

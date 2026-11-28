@@ -1,23 +1,30 @@
 import { useState } from 'react';
-import { Icon, type IconName } from '../Icon';
+import { Icon } from '../Icon';
+import { HOME_SHORTCUTS, type HubId, type ShortcutAction } from '../shortcuts/shortcutsData';
 
 interface HomeProps {
+  emergencyPaused: boolean;
   onStartCase: () => void;
+  onOpenCatalog: () => void;
+  onOpenHub: (hubId: HubId) => void;
   onHelp: () => void;
   onOutOfScope: (feature: string) => void;
 }
 
-const SHORTCUTS: Array<{ label: string; icon: IconName; isNew?: boolean }> = [
-  { label: 'Giro global', icon: 'globe' },
-  { label: 'Enviar USDT', icon: 'send' },
-  { label: 'Pagar en LATAM', icon: 'qr' },
-  { label: 'Expediente de cobro', icon: 'folder', isNew: true },
-  { label: 'Alcancía', icon: 'piggy' },
-  { label: 'Escanear', icon: 'scan' },
-];
-
-export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
+export function Home({
+  emergencyPaused,
+  onStartCase,
+  onOpenCatalog,
+  onOpenHub,
+  onHelp,
+  onOutOfScope,
+}: HomeProps) {
   const [hidden, setHidden] = useState(false);
+
+  function handleShortcut(action: ShortcutAction) {
+    if (action.type === 'expediente') onStartCase();
+    else onOpenHub(action.hubId);
+  }
 
   return (
     <div className="stack">
@@ -27,14 +34,31 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
           <span className="handle">$camila.disena</span>
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <button className="icon-btn" onClick={onHelp} aria-label="Centro de ayuda">
+          <button type="button" className="icon-btn" onClick={onHelp} aria-label="Centro de ayuda">
             <Icon name="help" />
           </button>
-          <button className="icon-btn" onClick={() => onOutOfScope('Notificaciones')} aria-label="Notificaciones">
+          <button type="button" className="icon-btn" onClick={() => onOutOfScope('Notificaciones')} aria-label="Notificaciones">
             <Icon name="bell" />
           </button>
         </div>
       </header>
+
+      {emergencyPaused && (
+        <button
+          type="button"
+          className="home-shield-banner"
+          onClick={() => onOpenHub('escudo_vivo')}
+        >
+          <span className="doc-kind" style={{ width: 36, height: 36 }}>
+            <Icon name="lock" size={18} stroke={2} />
+          </span>
+          <span style={{ flex: 1, textAlign: 'left' }}>
+            <strong style={{ display: 'block', fontSize: 13 }}>Pausa preventiva activa</strong>
+            <span className="tiny muted">Tus envíos salientes están protegidos. Toca para gestionar.</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </button>
+      )}
 
       <section className="card stack" aria-label="Fondos disponibles">
         <div className="row between">
@@ -43,16 +67,27 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
         </div>
         <div className="row between">
           <span className="amount">{hidden ? '••••••' : '1.728,00'}</span>
-          <button className="icon-btn plain" onClick={() => setHidden((h) => !h)} aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}>
+          <button
+            type="button"
+            className="icon-btn plain"
+            onClick={() => setHidden((h) => !h)}
+            aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+          >
             <Icon name={hidden ? 'eyeOff' : 'eye'} />
           </button>
         </div>
         <div>
-          <span className="pill pill-mint"><Icon name="trend" size={16} /> Activa tus rendimientos</span>
+          <button
+            type="button"
+            className="pill pill-mint pill-btn"
+            onClick={() => onOpenHub('mis_alcancias')}
+          >
+            <Icon name="trend" size={16} /> Activa tus rendimientos
+          </button>
         </div>
       </section>
 
-      <button className="card row list-btn" onClick={() => onOutOfScope('Fondos desde EE. UU.')}>
+      <button type="button" className="card row list-btn" onClick={() => onOpenHub('retirar_plataformas')}>
         <div className="doc-kind"><Icon name="link" /></div>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600 }}>Fondos desde EE. UU.</div>
@@ -62,19 +97,25 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
       </button>
 
       <div className="row between" style={{ marginTop: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 17 }}>Atajos</h2>
-        <button className="link small" onClick={() => onOutOfScope('Más atajos')}>Ver más</button>
+        <h2 style={{ margin: 0, fontSize: 17, color: '#1E1E2D' }}>Atajos</h2>
+        <button type="button" className="link small" onClick={onOpenCatalog}>
+          Ver más
+        </button>
       </div>
+
       <div className="shortcut-grid">
-        {SHORTCUTS.map((s) => (
+        {HOME_SHORTCUTS.map((s) => (
           <button
-            key={s.label}
+            key={s.id}
+            type="button"
             className="shortcut"
-            onClick={() => (s.isNew ? onStartCase() : onOutOfScope(s.label))}
+            onClick={() => handleShortcut(s.action)}
           >
-            {s.isNew && <span className="badge-new">Nuevo</span>}
-            <span className="shortcut-icon"><Icon name={s.icon} size={28} /></span>
-            {s.label}
+            <span className="shortcut-card">
+              {s.isNew && <span className="badge-new">Nuevo</span>}
+              <Icon name={s.icon} size={28} stroke={2} />
+            </span>
+            <span className="shortcut-label">{s.label}</span>
           </button>
         ))}
       </div>
