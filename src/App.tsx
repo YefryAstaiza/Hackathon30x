@@ -6,10 +6,12 @@ import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
 import { AgentChat } from './ui/screens/AgentChat';
+import { Profile } from './ui/screens/Profile';
+import { Notifications } from './ui/screens/Notifications';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { HubId } from './ui/shortcuts/shortcutsData';
 
-type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente';
+type Screen = 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
@@ -58,8 +60,7 @@ export default function App() {
 
   function selectTab(tab: Tab) {
     if (tab === 'inicio') setScreen('inicio');
-    else if (tab === 'mas') setScreen('ayuda');
-    else outOfScope(tab === 'fondos' ? 'Fondos' : 'Tarjetas');
+    else setScreen('ayuda');
   }
 
   return (
@@ -71,19 +72,19 @@ export default function App() {
             onStartCase={startExpediente}
             onOpenCatalog={() => setSheetRoute({ view: 'catalog' })}
             onOpenHub={openHub}
-            onHelp={() => setScreen('ayuda')}
-            onOutOfScope={outOfScope}
+            onOpenProfile={() => setScreen('perfil')}
+            onNotifications={() => setScreen('notificaciones')}
           />
         )}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
-            onStartCase={startExpediente}
-            onPaused={() => setScreen('pausa')}
             onOutOfScope={outOfScope}
           />
         )}
         {screen === 'chat' && <AgentChat onBack={() => setScreen('inicio')} />}
+        {screen === 'perfil' && <Profile onBack={() => setScreen('inicio')} onOutOfScope={outOfScope} />}
+        {screen === 'notificaciones' && <Notifications onBack={() => setScreen('inicio')} />}
         {screen === 'pausa' && <PausedAccount onBack={() => setScreen('ayuda')} onStartCase={startExpediente} />}
         {screen === 'expediente' && (
           <ExpedienteModule

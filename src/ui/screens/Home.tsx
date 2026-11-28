@@ -7,8 +7,8 @@ interface HomeProps {
   onStartCase: () => void;
   onOpenCatalog: () => void;
   onOpenHub: (hubId: HubId) => void;
-  onHelp: () => void;
-  onOutOfScope: (feature: string) => void;
+  onOpenProfile: () => void;
+  onNotifications: () => void;
 }
 
 export function Home({
@@ -16,8 +16,8 @@ export function Home({
   onStartCase,
   onOpenCatalog,
   onOpenHub,
-  onHelp,
-  onOutOfScope,
+  onOpenProfile,
+  onNotifications,
 }: HomeProps) {
   const [hidden, setHidden] = useState(false);
 
@@ -29,15 +29,12 @@ export function Home({
   return (
     <div className="stack">
       <header className="row between">
-        <div className="row">
+        <button type="button" className="home-profile-trigger row" onClick={onOpenProfile} aria-label="Abrir mi perfil">
           <div className="avatar" aria-hidden="true">CR</div>
           <span className="handle">$camila.disena</span>
-        </div>
+        </button>
         <div className="row" style={{ gap: 8 }}>
-          <button type="button" className="icon-btn" onClick={onHelp} aria-label="Centro de ayuda">
-            <Icon name="help" />
-          </button>
-          <button type="button" className="icon-btn" onClick={() => onOutOfScope('Notificaciones')} aria-label="Notificaciones">
+          <button type="button" className="icon-btn" onClick={onNotifications} aria-label="Notificaciones">
             <Icon name="bell" />
           </button>
         </div>
