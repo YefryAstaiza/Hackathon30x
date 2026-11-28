@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import type { DocumentExtractor } from '../../application/ports';
+import type { DocumentExtractor, SourceDocument } from '../../application/ports';
+import { detectRail } from '../../adapters/heuristicExtractor';
 import { SYNTHETIC_DOCS } from '../../adapters/syntheticDocs';
 import { buildAlerts } from '../../domain/alerts';
 import { buildBackingMap } from '../../domain/backingMap';
 import { parseMoney } from '../../domain/money';
-import type { CaseDocument, DeclaredPayment, FieldKey, UserExplanation } from '../../domain/types';
+import type { CaseDocument, DeclaredPayment, DocKind, FieldKey, UserExplanation } from '../../domain/types';
 import { Icon } from '../Icon';
 import { AttachStep } from './AttachStep';
 import { DeclareStep, type DeclaredForm } from './DeclareStep';
@@ -38,6 +39,7 @@ export function CaseFlow({ extractor, onExit }: { extractor: DocumentExtractor; 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<DeclaredForm>(INITIAL_FORM);
   const [selected, setSelected] = useState<string[]>(['factura-0042', 'contrato-nw', 'comprobante-payoneer']);
+  const [customDocs, setCustomDocs] = useState<SourceDocument[]>([]);
   const [docs, setDocs] = useState<CaseDocument[]>([]);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
@@ -52,13 +54,9 @@ export function CaseFlow({ extractor, onExit }: { extractor: DocumentExtractor; 
     setReading(true);
     setReadError(null);
     try {
-      const sources = SYNTHETIC_DOCS.filter((d) => selected.includes(d.id));
-      const read = await Promise.all(
-        sources.map(async ({ readings: _readings, hint: _hint, ...source }) => ({
-          ...source,
-          fields: await extractor.extract(source),
-        })),
-      );
+      const bundled: SourceDocument[] = SYNTHETIC_DOCS.map(({ readings: _readings, hint: _hint, ...source }) => source);
+      const sources = [...bundled, ...customDocs].filter((d) => selected.includes(d.id));
+      const read = await Promise.all(sources.map(async (source) => ({ ...source, fields: await extractor.extract(source) })));
       setDocs(read);
       setStep(2);
     } catch (error) {
@@ -66,6 +64,21 @@ export function CaseFlow({ extractor, onExit }: { extractor: DocumentExtractor; 
     } finally {
       setReading(false);
     }
+  }
+
+  function addCustom(kind: DocKind, text: string) {
+    const id = `pegado-${customDocs.length + 1}`;
+    const rail = kind === 'comprobante' ? detectRail(text) : undefined;
+    const doc: SourceDocument = {
+      id,
+      kind,
+      text,
+      title: `Documento pegado ${customDocs.length + 1}`,
+      rail,
+      intermediary: rail === 'payoneer' ? 'Payoneer' : undefined,
+    };
+    setCustomDocs((d) => [...d, doc]);
+    setSelected((s) => [...s, id]);
   }
 
   function goBack() {
@@ -90,6 +103,8 @@ export function CaseFlow({ extractor, onExit }: { extractor: DocumentExtractor; 
       {step === 1 && (
         <AttachStep
           selected={selected}
+          customDocs={customDocs}
+          onAddCustom={addCustom}
           onToggle={(id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
           reading={reading}
           error={readError}

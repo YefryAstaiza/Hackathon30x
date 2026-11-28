@@ -3,18 +3,21 @@ import { Icon, type IconName } from '../Icon';
 
 interface HomeProps {
   onStartCase: () => void;
+  onPlan: () => void;
   onHelp: () => void;
   onOutOfScope: (feature: string) => void;
 }
 
-const SHORTCUTS: Array<{ label: string; icon: IconName; isNew?: boolean }> = [
-  { label: 'Giro global', icon: 'globe' },
-  { label: 'Enviar USDT', icon: 'send' },
-  { label: 'Pagar en LATAM', icon: 'qr' },
-  { label: 'Expediente de cobro', icon: 'folder', isNew: true },
+type ShortcutAction = 'plan' | 'case' | null;
+
+const SHORTCUTS: Array<{ label: string; icon: IconName; action: ShortcutAction }> = [
+  { label: 'Giro global', icon: 'globe', action: null },
+  { label: 'Pagar en LATAM', icon: 'qr', action: null },
+  { label: 'Planea tu cobro', icon: 'trend', action: 'plan' },
+  { label: 'Expediente de cobro', icon: 'folder', action: 'case' },
 ];
 
-export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
+export function Home({ onStartCase, onPlan, onHelp, onOutOfScope }: HomeProps) {
   const [hidden, setHidden] = useState(false);
 
   return (
@@ -72,11 +75,11 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
         </button>
       </section>
 
-      <button className="card row list-btn" onClick={() => onOutOfScope('Fondos desde EE. UU.')}>
-        <div className="doc-kind"><Icon name="link" /></div>
+      <button className="card row list-btn" onClick={onPlan}>
+        <div className="doc-kind"><Icon name="trend" /></div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600 }}>Fondos desde EE. UU.</div>
-          <div className="muted small">Comparte un link y recibe fondos al instante.</div>
+          <div style={{ fontWeight: 600 }}>¿Vas a cobrar del exterior?</div>
+          <div className="muted small">Compara cuánto te cuesta cada forma de pago y evita pagos devueltos.</div>
         </div>
         <Icon name="chevron" />
       </button>
@@ -90,9 +93,9 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
           <button
             key={s.label}
             className="shortcut"
-            onClick={() => (s.isNew ? onStartCase() : onOutOfScope(s.label))}
+            onClick={() => (s.action === 'plan' ? onPlan() : s.action === 'case' ? onStartCase() : onOutOfScope(s.label))}
           >
-            {s.isNew && <span className="badge-new">Nuevo</span>}
+            {s.action && <span className="badge-new">Nuevo</span>}
             <span className="shortcut-icon"><Icon name={s.icon} /></span>
             {s.label}
           </button>

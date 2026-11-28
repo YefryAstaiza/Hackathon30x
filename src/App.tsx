@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SyntheticExtractor } from './adapters/syntheticExtractor';
+import { CompositeExtractor } from './adapters/compositeExtractor';
 import { BottomNav, type Tab } from './ui/BottomNav';
 import { CaseFlow } from './ui/caseflow/CaseFlow';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
+import { PlanCollection } from './ui/screens/PlanCollection';
 
-type Screen = 'inicio' | 'ayuda' | 'pausa' | 'expediente';
+type Screen = 'inicio' | 'ayuda' | 'pausa' | 'expediente' | 'plan';
 
 export default function App() {
-  const extractor = useMemo(() => new SyntheticExtractor(), []);
+  const extractor = useMemo(() => new CompositeExtractor(), []);
   const [screen, setScreen] = useState<Screen>('inicio');
   const [toast, setToast] = useState<string | null>(null);
 
@@ -32,8 +33,14 @@ export default function App() {
     <div className="phone">
       <main className={`screen ${showNav ? 'with-nav' : ''}`}>
         {screen === 'inicio' && (
-          <Home onStartCase={() => setScreen('expediente')} onHelp={() => setScreen('ayuda')} onOutOfScope={outOfScope} />
+          <Home
+            onStartCase={() => setScreen('expediente')}
+            onPlan={() => setScreen('plan')}
+            onHelp={() => setScreen('ayuda')}
+            onOutOfScope={outOfScope}
+          />
         )}
+        {screen === 'plan' && <PlanCollection onBack={() => setScreen('inicio')} onStartCase={() => setScreen('expediente')} />}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
