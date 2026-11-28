@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { editDocument, toEditValues, type EditValues } from '../../application/editDocument';
 import { relateConcept } from '../../adapters/conceptRelator';
+import { photoFileName, type UploadSource } from '../../adapters/syntheticCases';
 import { FIELD_LABELS, KIND_LABELS } from '../../domain/clarifications';
 import { RAILS } from '../../domain/rails';
 import type { CaseDocument, FieldKey, Fragment, PayerKind, Rail } from '../../domain/types';
@@ -85,7 +86,107 @@ export function CompareModal({ field, docs, onClose }: { field: FieldKey; docs: 
   );
 }
 
-const RAIL_OPTIONS: Rail[] = ['ach', 'wire', 'payoneer', 'sepa', 'bre_b'];
+const UPLOAD_TIPS: Record<CaseDocument['kind'], string> = {
+  contrato: 'Que se vea quién te contrata, el valor acordado, la fecha y el servicio.',
+  factura: 'Tu cuenta de cobro o factura: a quién le cobras, cuánto, cuándo y por qué servicio.',
+  comprobante: 'El comprobante de la transferencia: quién la envió, cuánto llegó, la fecha y, si aparece, el concepto.',
+};
+
+type UploadPhase = 'choose' | 'camera' | 'uploading' | 'reading' | 'error';
+
+const PHOTO_TIPS = ['Buena luz, sin sombras ni reflejos', 'El documento completo dentro del marco', 'Que se lean quién paga, el monto, la fecha y el servicio'];
+
+export function UploadModal({ kind, title, exampleName, onUpload, onClose }: {
+  kind: CaseDocument['kind'];
+  title: string;
+  exampleName: string;
+  onUpload: (from: UploadSource) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [phase, setPhase] = useState<UploadPhase>('choose');
+  const [source, setSource] = useState<UploadSource>('pdf');
+  const photoName = photoFileName(exampleName);
+
+  async function upload(from: UploadSource) {
+    setSource(from);
+    setPhase('uploading');
+    await new Promise((r) => setTimeout(r, 700));
+    setPhase('reading');
+    try {
+      await onUpload(from);
+      onClose();
+    } catch {
+      setPhase('error');
+    }
+  }
+
+  const busy = phase === 'uploading' || phase === 'reading';
+  return (
+    <Modal title={`📎 Cargar: ${title}`} onClose={busy ? () => undefined : onClose}>
+      <div className="info-box">
+        <strong>¿Qué archivo sirve?</strong> {UPLOAD_TIPS[kind]}
+        <div className="tiny" style={{ marginTop: 4 }}>En la app: PDF o foto (JPG o PNG), legible y completo.</div>
+      </div>
+
+      <div className="dropzone" aria-live="polite">
+        {phase === 'choose' && (
+          <>
+            <strong>Prototipo: no se suben archivos reales</strong>
+            <span className="small muted">Elige cómo simular la carga del documento de ejemplo.</span>
+            <div className="upload-options">
+              <button className="upload-option" onClick={() => upload('pdf')}>
+                <span aria-hidden="true">📄</span>
+                <strong>Subir PDF</strong>
+                <span className="tiny muted">Si tienes el archivo</span>
+              </button>
+              <button className="upload-option" onClick={() => setPhase('camera')}>
+                <span aria-hidden="true">📷</span>
+                <strong>Tomar foto</strong>
+                <span className="tiny muted">Si solo lo tienes en papel</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {phase === 'camera' && (
+          <>
+            <div className="viewfinder" aria-label="Visor de cámara simulado">
+              <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
+              <div className="paper" aria-hidden="true">
+                <span style={{ width: '70%' }} /><span style={{ width: '90%' }} /><span style={{ width: '55%' }} /><span style={{ width: '80%' }} /><span style={{ width: '40%' }} />
+              </div>
+              <span className="viewfinder-hint">Documento detectado ✓</span>
+            </div>
+            <ul className="photo-tips">{PHOTO_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+            <button className="btn btn-primary" style={{ fontSize: 14 }} onClick={() => upload('foto')}>📸 Tomar foto</button>
+            <button className="link small" onClick={() => upload('foto')}>🖼️ Elegir de la galería</button>
+            <button className="link small" style={{ color: 'var(--muted)' }} onClick={() => setPhase('choose')}>← Volver a las opciones</button>
+          </>
+        )}
+
+        {phase === 'uploading' && (
+          <><span className="spinner dark" aria-hidden="true" /><strong>{source === 'foto' ? 'Subiendo foto…' : 'Subiendo archivo…'}</strong><span className="file-name">{source === 'foto' ? photoName : exampleName}</span></>
+        )}
+        {phase === 'reading' && (
+          <>
+            <span className="spinner dark" aria-hidden="true" />
+            <strong>{source === 'foto' ? 'Leyendo la foto con IA (simulada)…' : 'Leyendo los 4 datos con IA (simulada)…'}</strong>
+            <span className="small muted">Pagador, monto, fecha y servicio</span>
+          </>
+        )}
+        {phase === 'error' && (
+          <>
+            <strong>No pudimos leer el {source === 'foto' ? 'documento en la foto' : 'archivo'}.</strong>
+            {source === 'foto' && <span className="small muted">Intenta con más luz y el documento completo en el marco.</span>}
+            <button className="btn btn-ghost" style={{ fontSize: 14 }} onClick={() => setPhase('choose')}>Intentar de nuevo</button>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+const RAIL_OPTIONS: Rail[] =['ach', 'wire', 'payoneer', 'sepa', 'bre_b'];
 const PAYER_OPTIONS: Array<{ value: PayerKind; label: string }> = [
   { value: 'empresa', label: 'Una empresa' },
   { value: 'persona', label: 'Una persona' },

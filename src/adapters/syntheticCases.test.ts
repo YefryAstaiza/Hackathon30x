@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildAlerts } from '../domain/alerts';
 import { buildBackingMap } from '../domain/backingMap';
-import { loadCase, SYNTHETIC_CASES } from './syntheticCases';
+import { exampleFor, loadCase, loadDocument, SYNTHETIC_CASES } from './syntheticCases';
 import { SyntheticExtractor } from './syntheticExtractor';
 
 const extractor = new SyntheticExtractor({ delayMs: 0 });
@@ -9,6 +9,26 @@ const statusesOf = async (id: string) => {
   const docs = await loadCase(id, extractor);
   return { docs, rows: buildBackingMap(docs), alerts: buildAlerts(docs).map((a) => a.kind) };
 };
+
+describe('loading one document at a time', () => {
+  it('offers the example file of each kind for a case', () => {
+    expect(exampleFor('camila_parcial', 'factura')?.title).toBe('Cuenta_de_Cobro_014_Camila.pdf');
+    expect(exampleFor('camila_fraude', 'comprobante')?.title).toBe('Transferencia_Tercero_Desconocido.pdf');
+  });
+
+  it('names a photo upload as an image of the same document', async () => {
+    const doc = await loadDocument('camila_parcial', 'factura', extractor, 'foto');
+    expect(doc.title).toBe('Foto_Cuenta_de_Cobro_014_Camila.jpg');
+    expect(doc.fields.find((f) => f.key === 'monto')?.value).toBe('USD $1,600.00');
+  });
+
+  it('reads a single document through the extractor', async () => {
+    const doc = await loadDocument('camila_bridge', 'comprobante', extractor);
+    expect(doc.kind).toBe('comprobante');
+    expect(doc.rail).toBe('ach');
+    expect(doc.fields.find((f) => f.key === 'monto')?.value).toBe('1,797.00 USDC');
+  });
+});
 
 describe('synthetic cases', () => {
   it('every reading points to its exact fragment in the original text', async () => {

@@ -1,5 +1,5 @@
 import type { DocumentExtractor, SourceDocument } from '../application/ports';
-import type { CaseDocument, FieldKey } from '../domain/types';
+import type { CaseDocument, DocKind, FieldKey } from '../domain/types';
 
 /**
  * SYNTHETIC data only. Camila Andrade, Northwind Digital LLC and every amount are invented for the demo.
@@ -183,6 +183,27 @@ export const SYNTHETIC_CASES: SyntheticCase[] = [
 
 export function findSyntheticDoc(id: string): SyntheticDoc | undefined {
   return SYNTHETIC_CASES.flatMap((c) => c.docs).find((d) => d.id === id);
+}
+
+/** The example file a person can "upload" for a given case and document kind. */
+export function exampleFor(caseId: CaseId, kind: DocKind): SyntheticDoc | undefined {
+  return SYNTHETIC_CASES.find((c) => c.id === caseId)?.docs.find((d) => d.kind === kind);
+}
+
+export type UploadSource = 'pdf' | 'foto';
+
+/** File name a photo of the example document would get. */
+export function photoFileName(pdfName: string): string {
+  return `Foto_${pdfName.replace(/\.pdf$/i, '')}.jpg`;
+}
+
+/** Simulated upload (as PDF or as a photo): reads one example document through the extractor port. */
+export async function loadDocument(caseId: CaseId, kind: DocKind, extractor: DocumentExtractor, from: UploadSource = 'pdf'): Promise<CaseDocument> {
+  const example = exampleFor(caseId, kind);
+  if (!example) throw new Error(`No hay documento de ejemplo para ${kind} en ${caseId}`);
+  const { readings: _readings, ...source } = example;
+  const fields = await extractor.extract(source);
+  return { ...source, title: from === 'foto' ? photoFileName(source.title) : source.title, fields };
 }
 
 /** Loads a case and reads each document through the extractor port. */

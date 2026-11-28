@@ -1,52 +1,70 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { DocumentExtractor } from '../../application/ports';
-import { type CaseId, loadCase, SYNTHETIC_CASES } from '../../adapters/syntheticCases';
+import { type CaseId, exampleFor, loadDocument, SYNTHETIC_CASES, type UploadSource } from '../../adapters/syntheticCases';
 import { buildAlerts } from '../../domain/alerts';
 import { buildBackingMap } from '../../domain/backingMap';
 import type { ClarificationId } from '../../domain/clarifications';
-import type { CaseDocument, FieldKey } from '../../domain/types';
-import { Icon } from '../Icon';
+import type { CaseDocument, DocKind, FieldKey } from '../../domain/types';
 import { MapView } from './MapView';
-import { CompareModal, EditModal, HowItWorksModal, SnippetModal } from './Modals';
-import { SupportsView } from './SupportsView';
+import { CompareModal, EditModal, HowItWorksModal, SnippetModal, UploadModal } from './Modals';
+import { CARDS, DOC_ORDER, SupportsView } from './SupportsView';
 
 type Tab = 'soportes' | 'mapa';
 type ModalState =
   | { type: 'how' }
+  | { type: 'upload'; kind: DocKind }
   | { type: 'snippet'; doc: CaseDocument }
   | { type: 'edit'; doc: CaseDocument }
   | { type: 'compare'; field: FieldKey };
 
 export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExtractor; onBack: () => void }) {
   const [caseId, setCaseId] = useState<CaseId>('camila_parcial');
-  const [docs, setDocs] = useState<CaseDocument[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [docsByKind, setDocsByKind] = useState<Partial<Record<DocKind, CaseDocument>>>({});
+  const [uploadingAll, setUploadingAll] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('soportes');
   const [clarifications, setClarifications] = useState<Partial<Record<FieldKey, ClarificationId>>>({});
   const [callActive, setCallActive] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setLoadError(null);
-    setClarifications({});
-    loadCase(caseId, extractor)
-      .then((read) => !cancelled && setDocs(read))
-      .catch((e: unknown) => !cancelled && setLoadError(e instanceof Error ? e.message : 'No pudimos leer los documentos.'))
-      .finally(() => !cancelled && setLoading(false));
-    return () => { cancelled = true; };
-  }, [caseId, extractor]);
-
+  const docs = useMemo(() => DOC_ORDER.flatMap((k) => (docsByKind[k] ? [docsByKind[k]] : [])), [docsByKind]);
   const rows = useMemo(() => buildBackingMap(docs), [docs]);
   const alerts = useMemo(() => buildAlerts(docs), [docs]);
   const activeCase = SYNTHETIC_CASES.find((c) => c.id === caseId)!;
 
+  function selectCase(id: CaseId) {
+    setCaseId(id);
+    setDocsByKind({});
+    setClarifications({});
+    setLoadError(null);
+    setTab('soportes');
+  }
+
+  async function upload(kind: DocKind, from: UploadSource) {
+    const doc = await loadDocument(caseId, kind, extractor, from);
+    setDocsByKind((all) => ({ ...all, [kind]: doc }));
+  }
+
+  async function uploadAll() {
+    setUploadingAll(true);
+    setLoadError(null);
+    try {
+      const missing = DOC_ORDER.filter((k) => !docsByKind[k]);
+      const read = await Promise.all(missing.map((k) => loadDocument(caseId, k, extractor)));
+      setDocsByKind((all) => ({ ...all, ...Object.fromEntries(read.map((d) => [d.kind, d])) }));
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'No pudimos leer los documentos.');
+    } finally {
+      setUploadingAll(false);
+    }
+  }
+
   function saveDoc(updated: CaseDocument) {
-    setDocs((all) => all.map((d) => (d.id === updated.id ? updated : d)));
+    setDocsByKind((all) => ({ ...all, [updated.kind]: updated }));
     setModal(null);
   }
+
+  const missing = 3 - docs.length;
 
   return (
     <div className="stack">
@@ -63,7 +81,7 @@ export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExt
         <span className="tiny muted">Casos de ejemplo (datos sintéticos de Camila Andrade, freelancer en Popayán)</span>
         <div className="case-bar">
           {SYNTHETIC_CASES.map((c) => (
-            <button key={c.id} className="case-chip" aria-pressed={c.id === caseId} onClick={() => setCaseId(c.id)}>{c.label}</button>
+            <button key={c.id} className="case-chip" aria-pressed={c.id === caseId} onClick={() => selectCase(c.id)}>{c.label}</button>
           ))}
         </div>
         <span className="tiny muted">{activeCase.description}</span>
@@ -85,31 +103,57 @@ export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExt
         <button className="tab" role="tab" aria-selected={tab === 'mapa'} onClick={() => setTab('mapa')}>2. Mapa de Respaldo</button>
       </div>
 
-      {loading && (
-        <div className="info-box row" role="status"><Icon name="doc" size={18} /> Leyendo tus documentos con IA (simulada)…</div>
-      )}
       {loadError && <div className="alert-box" role="alert">{loadError}</div>}
 
-      {!loading && !loadError && tab === 'soportes' && (
+      {tab === 'soportes' && (
         <SupportsView
-          docs={docs}
+          docs={docsByKind}
+          onUpload={(kind) => setModal({ type: 'upload', kind })}
+          onUploadAll={uploadAll}
+          uploadingAll={uploadingAll}
           onShowSnippet={(doc) => setModal({ type: 'snippet', doc })}
           onEdit={(doc) => setModal({ type: 'edit', doc })}
           onGoToMap={() => setTab('mapa')}
         />
       )}
-      {!loading && !loadError && tab === 'mapa' && (
-        <MapView
-          docs={docs}
-          rows={rows}
-          alerts={alerts}
-          clarifications={clarifications}
-          onClarify={(field, id) => setClarifications((c) => ({ ...c, [field]: id }))}
-          onCompare={(field) => setModal({ type: 'compare', field })}
-        />
+
+      {tab === 'mapa' && docs.length === 0 && (
+        <div className="card stack" style={{ textAlign: 'center' }}>
+          <span style={{ fontSize: 28 }} aria-hidden="true">📂</span>
+          <strong>Aún no hay soportes</strong>
+          <span className="small muted">Carga tus 3 documentos para ver qué respalda cada dato de tu cobro.</span>
+          <button className="btn btn-primary" onClick={() => setTab('soportes')}>📎 Ir a cargar mis soportes</button>
+        </div>
+      )}
+      {tab === 'mapa' && docs.length > 0 && (
+        <>
+          {missing > 0 && (
+            <div className="info-box">
+              Te {missing === 1 ? 'falta 1 soporte' : `faltan ${missing} soportes`}: el mapa solo compara lo que cargaste.{' '}
+              <button className="link small" onClick={() => setTab('soportes')}>Cargar ahora</button>
+            </div>
+          )}
+          <MapView
+            docs={docs}
+            rows={rows}
+            alerts={alerts}
+            clarifications={clarifications}
+            onClarify={(field, id) => setClarifications((c) => ({ ...c, [field]: id }))}
+            onCompare={(field) => setModal({ type: 'compare', field })}
+          />
+        </>
       )}
 
       {modal?.type === 'how' && <HowItWorksModal onClose={() => setModal(null)} />}
+      {modal?.type === 'upload' && (
+        <UploadModal
+          kind={modal.kind}
+          title={CARDS[modal.kind].title.replace(/^\d\.\s*/, '')}
+          exampleName={exampleFor(caseId, modal.kind)?.title ?? 'documento de ejemplo'}
+          onUpload={(from) => upload(modal.kind, from)}
+          onClose={() => setModal(null)}
+        />
+      )}
       {modal?.type === 'snippet' && <SnippetModal doc={modal.doc} onClose={() => setModal(null)} />}
       {modal?.type === 'edit' && <EditModal doc={modal.doc} onSave={saveDoc} onClose={() => setModal(null)} />}
       {modal?.type === 'compare' && <CompareModal field={modal.field} docs={docs} onClose={() => setModal(null)} />}

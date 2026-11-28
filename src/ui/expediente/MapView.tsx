@@ -4,6 +4,7 @@ import { CLARIFICATIONS, type ClarificationId, FIELD_LABELS, isStop, OPTIONS_BY_
 import { RULES_CHECKED_ON } from '../../domain/rails';
 import { buildSupportNote } from '../../domain/supportCase';
 import type { BackingRow, BackingStatus, CaseDocument, FieldKey } from '../../domain/types';
+import { Collapsible } from './Collapsible';
 
 const CHECKED_ON = RULES_CHECKED_ON.split('-').reverse().join('/');
 const STATUS_ICON: Record<BackingStatus, string> = { coincide: '🟢', revisar: '🟡', sin_respaldo: '⚪' };
@@ -24,16 +25,23 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
   onClarify: (id: ClarificationId | undefined) => void;
   onCompare: () => void;
 }) {
+  const hasWarning = alerts.some((a) => a.tone === 'warning');
   return (
-    <section className={`card stack map-card ${row.status}`} aria-label={FIELD_LABELS[row.field]}>
-      <div className="row between" style={{ alignItems: 'flex-start' }}>
-        <div style={{ minWidth: 0 }}>
-          <div className="muted small">{FIELD_LABELS[row.field]}</div>
+    <Collapsible
+      label={FIELD_LABELS[row.field]}
+      className={`map-card ${row.status}`}
+      header={
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
+            <div className="muted small">{FIELD_LABELS[row.field]}</div>
+            <span className={`status-pill st-${row.status}`}>{STATUS_ICON[row.status]} {STATUS_LABELS[row.status]}</span>
+          </div>
           <div style={{ fontWeight: 700, fontSize: 16, overflowWrap: 'anywhere' }}>{row.reference}</div>
-          <div className="tiny muted">Según tu cuenta de cobro</div>
+          {hasWarning && <span className="badge" style={{ background: 'var(--alert-bg)', color: 'var(--alert-ink)', alignSelf: 'flex-start' }}>🚨 Alerta: toca para ver</span>}
         </div>
-        <span className={`status-pill st-${row.status}`}>{STATUS_ICON[row.status]} {STATUS_LABELS[row.status]}</span>
-      </div>
+      }
+    >
+      <div className="tiny muted">Referencia: tu cuenta de cobro</div>
 
       {row.chain && (
         <div className="chain" aria-label="Cadena del pago">
@@ -100,7 +108,7 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
           )}
         </div>
       )}
-    </section>
+    </Collapsible>
   );
 }
 

@@ -189,6 +189,33 @@ input, textarea, select { font: inherit; color: inherit; }
 .st-sin_respaldo { background: var(--none-bg); color: var(--none-ink); border-color: var(--none-line); }
 .status-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
 
+.pending-card { border-style: dashed; border-color: #d9c9fb; }
+.badge-pending { background: var(--none-bg); color: var(--none-ink); }
+.dropzone { border: 2px dashed #d9c9fb; border-radius: 16px; background: #fbf9ff; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-height: 170px; justify-content: center; }
+.upload-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 4px; }
+.upload-option { border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; }
+.upload-option > span:first-child { font-size: 26px; }
+.upload-option:hover { border-color: var(--violet); }
+.viewfinder { position: relative; width: 100%; height: 170px; border-radius: 14px; background: #1c1630; display: grid; place-items: center; overflow: hidden; }
+.paper { width: 52%; height: 76%; background: #fbfaf6; border-radius: 4px; transform: rotate(-3deg); padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.paper span { display: block; height: 6px; border-radius: 3px; background: #d8d4e6; }
+.corner { position: absolute; width: 22px; height: 22px; border-color: #a7f3d0; border-style: solid; border-width: 0; }
+.corner.tl { top: 12px; left: 18%; border-top-width: 3px; border-left-width: 3px; }
+.corner.tr { top: 12px; right: 18%; border-top-width: 3px; border-right-width: 3px; }
+.corner.bl { bottom: 12px; left: 18%; border-bottom-width: 3px; border-left-width: 3px; }
+.corner.br { bottom: 12px; right: 18%; border-bottom-width: 3px; border-right-width: 3px; }
+.viewfinder-hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(6, 95, 70, .9); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.photo-tips { margin: 0; padding-left: 18px; text-align: left; font-size: 12.5px; color: var(--gray-ink); align-self: stretch; line-height: 1.5; }
+.spinner.dark { border-color: #e3d8fb; border-top-color: var(--violet); }
+.btn-soft:disabled { opacity: .6; cursor: default; }
+
+.collapse-head { width: 100%; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
+.collapse-title { flex: 1; min-width: 0; }
+.collapse-chevron { color: var(--muted); display: grid; place-items: center; transition: transform .2s; }
+.collapse-chevron.open { transform: rotate(90deg); }
+.collapse-body { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .collapse-chevron { transition: none; } }
+
 .map-card { border-left-width: 5px; }
 .map-card.coincide { border-left-color: var(--ok-line); }
 .map-card.revisar { border-left-color: var(--review-line); }
@@ -210,8 +237,8 @@ input, textarea, select { font: inherit; color: inherit; }
 .note-text { white-space: pre-wrap; font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0; font-family: inherit; }
 
 /* ---------- Modal ---------- */
-.modal-backdrop { position: absolute; inset: 0; background: rgba(23, 16, 45, 0.45); display: flex; align-items: flex-end; z-index: 10; }
-.modal { background: var(--card); width: 100%; max-height: 88%; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px 22px; display: flex; flex-direction: column; gap: 12px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(23, 16, 45, 0.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.modal { background: var(--card); width: 100%; max-width: 400px; max-height: 88vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px 22px; display: flex; flex-direction: column; gap: 12px; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .modal-head h2 { margin: 0; font-size: 18px; }
 .doc-text { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; line-height: 1.65; background: #fbfbfd; border: 1px solid var(--line); border-radius: 12px; padding: 12px; white-space: pre-wrap; word-break: break-word; margin: 0; }
