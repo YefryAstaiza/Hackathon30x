@@ -2,8 +2,8 @@ import type { BackingStatus, ExplanationKind, FieldKey } from './types';
 
 export const EXPLANATIONS: Record<ExplanationKind, { label: string; template: string }> = {
   comision_intermediario: {
-    label: 'Comisión de la plataforma',
-    template: 'La plataforma de pago descontó una comisión antes de acreditar el dinero.',
+    label: 'Comisión del medio de pago',
+    template: 'La diferencia es la comisión que se descontó al recibir el pago.',
   },
   conversion_moneda: {
     label: 'Conversión de moneda',

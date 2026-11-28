@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { FIELD_LABELS } from '../../domain/explanations';
-import type { CaseDocument, ExtractedField } from '../../domain/types';
+import { RAILS } from '../../domain/rails';
+import type { CaseDocument, ExtractedField, PayerKind } from '../../domain/types';
 import { Icon } from '../Icon';
 
 function HighlightedText({ doc, focusKey }: { doc: CaseDocument; focusKey: string | null }) {
@@ -21,13 +22,28 @@ function HighlightedText({ doc, focusKey }: { doc: CaseDocument; focusKey: strin
   return <div className="doc-text" aria-label={`Texto original de ${doc.title}`}>{parts}</div>;
 }
 
-function DocReview({ doc, onField }: { doc: CaseDocument; onField: (key: ExtractedField['key'], value: string) => void }) {
+const PAYER_KINDS: Array<{ value: PayerKind; label: string }> = [
+  { value: 'empresa', label: 'Una empresa' },
+  { value: 'persona', label: 'Una persona' },
+  { value: 'propia', label: 'Una cuenta mía' },
+];
+
+interface DocReviewProps {
+  doc: CaseDocument;
+  onField: (key: ExtractedField['key'], value: string) => void;
+  onPayerKind: (kind: PayerKind) => void;
+}
+
+function DocReview({ doc, onField, onPayerKind }: DocReviewProps) {
   const [focusKey, setFocusKey] = useState<string | null>(null);
   return (
     <section className="card stack">
       <div className="row">
         <span className="doc-kind"><Icon name="doc" /></span>
-        <strong>{doc.title}</strong>
+        <div>
+          <strong>{doc.title}</strong>
+          {doc.rail && <div className="muted tiny">Llegó por: {RAILS[doc.rail].label}</div>}
+        </div>
       </div>
       <HighlightedText doc={doc} focusKey={focusKey} />
       {doc.fields.map((f) => (
@@ -48,6 +64,20 @@ function DocReview({ doc, onField }: { doc: CaseDocument; onField: (key: Extract
           </div>
         </div>
       ))}
+      {doc.kind === 'comprobante' && (
+        <div className="reading">
+          <label htmlFor={`${doc.id}-payer-kind`} className="small" style={{ fontWeight: 600 }}>Quién pagó</label>
+          <select
+            id={`${doc.id}-payer-kind`}
+            className="input"
+            value={doc.payerKind ?? ''}
+            onChange={(e) => onPayerKind(e.target.value as PayerKind)}
+          >
+            <option value="" disabled>Elige una opción</option>
+            {PAYER_KINDS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+          </select>
+        </div>
+      )}
     </section>
   );
 }
@@ -75,7 +105,12 @@ export function ReviewStep({ docs, onChange, onContinue }: { docs: CaseDocument[
         <span>Las fechas se leen como AAAA-MM-DD. Compara cada una con el texto resaltado.</span>
       </div>
       {docs.map((doc) => (
-        <DocReview key={doc.id} doc={doc} onField={(key, value) => updateField(doc.id, key, value)} />
+        <DocReview
+          key={doc.id}
+          doc={doc}
+          onField={(key, value) => updateField(doc.id, key, value)}
+          onPayerKind={(payerKind) => onChange(docs.map((d) => (d.id === doc.id ? { ...d, payerKind } : d)))}
+        />
       ))}
       <button className="btn btn-primary" onClick={onContinue}>Ver mi mapa de respaldo</button>
     </div>

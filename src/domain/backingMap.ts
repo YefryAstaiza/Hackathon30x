@@ -1,5 +1,6 @@
 import { formatMoney, parseMoney, sameMoney } from './money';
 import { daysBetween, normalizeName, normalizeText } from './normalize';
+import { publishedFee, RAILS } from './rails';
 import type {
   BackingRow,
   BackingStatus,
@@ -67,6 +68,7 @@ function amountRow(declared: DeclaredPayment, docs: CaseDocument[]): BackingRow 
   const evidence = parsed.map(({ item, money }) => toEvidence(item, !!money && sameMoney(money, declared.monto)));
 
   let difference: string | undefined;
+  let feeMatch: BackingRow['feeMatch'];
   let suggestions: ExplanationKind[] = [];
   const firstMismatch = parsed.find((_, i) => !evidence[i].matches);
 
@@ -81,8 +83,16 @@ function amountRow(declared: DeclaredPayment, docs: CaseDocument[]): BackingRow 
       const delta = money.cents - declared.monto.cents;
       const amount = formatMoney({ cents: Math.abs(delta), currency: money.currency });
       difference = `${amount} ${delta < 0 ? 'menos' : 'más'} de lo facturado`;
+
+      const rail = item.doc.rail;
+      const fee = rail ? publishedFee(declared.monto, rail) : null;
+      if (rail && fee && fee.cents === -delta) {
+        // Exact match only. The code reports the coincidence; the person confirms the explanation.
+        feeMatch = { rail, fee: formatMoney(fee), source: RAILS[rail].source };
+        difference += ` — coincide con la comisión publicada de ${RAILS[rail].label} (${formatMoney(fee)})`;
+      }
       if (delta < 0) {
-        suggestions = item.doc.intermediary ? ['comision_intermediario', 'pago_parcial'] : ['pago_parcial'];
+        suggestions = feeMatch || item.doc.intermediary ? ['comision_intermediario', 'pago_parcial'] : ['pago_parcial'];
       }
     }
   }
@@ -93,6 +103,7 @@ function amountRow(declared: DeclaredPayment, docs: CaseDocument[]): BackingRow 
     status: statusOf(evidence),
     evidence,
     difference,
+    feeMatch,
     suggestions,
   };
 }

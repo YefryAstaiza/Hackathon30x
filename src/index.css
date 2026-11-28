@@ -143,6 +143,10 @@ textarea.input { resize: vertical; min-height: 84px; line-height: 1.4; }
 
 .notice { border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.45; display: flex; gap: 10px; }
 .notice svg { flex-shrink: 0; margin-top: 1px; }
+.alert { border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.45; display: flex; gap: 10px; }
+.alert svg { flex-shrink: 0; margin-top: 1px; }
+.alert-warning { background: #ffe7e3; color: #8f2414; border: 1px solid #ffc9bf; }
+.alert-info { background: var(--violet-soft); color: #3b1691; }
 .notice-violet { background: var(--violet-soft); color: #3b1691; }
 .notice-gray { background: var(--gray-soft); color: var(--gray-ink); }
 

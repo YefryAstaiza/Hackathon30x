@@ -40,7 +40,7 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
           <span className="pill pill-gray">USD₮</span>
         </div>
         <div className="row between">
-          <span className="amount">{hidden ? '••••••' : '1.765,00'}</span>
+          <span className="amount">{hidden ? '••••••' : '1.728,00'}</span>
           <button className="icon-btn plain" onClick={() => setHidden((h) => !h)} aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}>
             <Icon name={hidden ? 'eyeOff' : 'eye'} />
           </button>
@@ -61,7 +61,7 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
             <div style={{ fontWeight: 600 }}>Northwind Studio</div>
             <div className="muted small">vía Payoneer · 5 mar 2026</div>
           </div>
-          <div style={{ fontWeight: 700, color: 'var(--mint-ink)' }}>+1.765,00</div>
+          <div style={{ fontWeight: 700, color: 'var(--mint-ink)' }}>+1.728,00</div>
         </div>
         <div className="notice notice-gray">
           <Icon name="folder" size={18} />

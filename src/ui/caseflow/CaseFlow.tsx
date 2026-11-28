@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { DocumentExtractor } from '../../application/ports';
 import { SYNTHETIC_DOCS } from '../../adapters/syntheticDocs';
+import { buildAlerts } from '../../domain/alerts';
 import { buildBackingMap } from '../../domain/backingMap';
 import { parseMoney } from '../../domain/money';
 import type { CaseDocument, DeclaredPayment, FieldKey, UserExplanation } from '../../domain/types';
@@ -45,6 +46,7 @@ export function CaseFlow({ extractor, onExit }: { extractor: DocumentExtractor; 
 
   const declared = toDeclared(form);
   const rows = useMemo(() => (declared ? buildBackingMap(declared, docs) : []), [declared, docs]);
+  const alerts = useMemo(() => (declared ? buildAlerts(declared, docs) : []), [declared, docs]);
 
   async function readDocuments() {
     setReading(true);
@@ -98,6 +100,7 @@ export function CaseFlow({ extractor, onExit }: { extractor: DocumentExtractor; 
       {step === 3 && declared && (
         <MapStep
           rows={rows}
+          alerts={alerts}
           explanations={explanations}
           onExplain={(field, explanation) => setExplanations((e) => ({ ...e, [field]: explanation }))}
           onContinue={() => setStep(4)}

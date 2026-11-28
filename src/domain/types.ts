@@ -25,6 +25,12 @@ export interface ExtractedField {
   corrected: boolean;
 }
 
+/** Payment rails belo publishes rules for. */
+export type Rail = 'ach' | 'fednow' | 'wire' | 'payoneer' | 'sepa' | 'bre_b';
+
+/** Who owns the account the money came from. Human-correctable. */
+export type PayerKind = 'empresa' | 'persona' | 'propia';
+
 export interface CaseDocument {
   id: string;
   kind: DocKind;
@@ -33,6 +39,9 @@ export interface CaseDocument {
   fields: ExtractedField[];
   /** For receipts paid through a platform: the platform that sent the money. */
   intermediary?: string;
+  /** For receipts: the rail the money arrived through. */
+  rail?: Rail;
+  payerKind?: PayerKind;
 }
 
 export interface DeclaredPayment {
@@ -71,6 +80,8 @@ export interface BackingRow {
   chain?: string[];
   /** Human-readable difference, e.g. "USD 35,00 menos". */
   difference?: string;
+  /** The difference equals a fee belo publishes for this rail. Informative: the person decides. */
+  feeMatch?: { rail: Rail; fee: string; source: string };
   suggestions: ExplanationKind[];
 }
 

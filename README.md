@@ -22,9 +22,18 @@ npm test        # tests del dominio y del adaptador
 ## Guion de demo
 
 1. Inicio → **Armar expediente** sobre el cobro de Northwind Studio.
-2. Elegir factura, contrato y comprobante de Payoneer → **Leer documentos**.
-3. En la factura, la fecha se leyó mal a propósito (2026-03-08). Corregirla a 2026-03-03 comparando con el fragmento resaltado.
-4. En el mapa, el contrato dice "STUDIOS": es un error del documento, así que se sugiere pedir una versión corregida al emisor. El monto muestra USD 35,00 de diferencia (comisión) y la fecha, 2 días (acreditación).
+2. Elegir la cuenta de cobro, el contrato y la acreditación del retiro desde Payoneer → **Leer documentos**.
+3. En la cuenta de cobro, la fecha se leyó mal a propósito (2026-03-08). Corregirla a 2026-03-03 comparando con el fragmento resaltado.
+4. En el mapa:
+   - El contrato dice "STUDIOS": es un error del documento, así que se sugiere pedir una versión corregida al emisor.
+   - El monto muestra USD 72,00 de diferencia, que **coincide con la comisión publicada del 4%** del retiro desde Payoneer, con su fuente y fecha.
+   - La fecha muestra 2 días de diferencia (acreditación).
 5. Elegir las explicaciones y copiar el caso para soporte.
 
-Variante: usar el comprobante sin cliente para ver la sugerencia "Pagó a través de una plataforma".
+Variantes:
+
+- **Transferencia ACH:** la diferencia de USD 3,00 coincide con la comisión publicada de ACH.
+- **Comprobante sin cliente:** sugiere "Pagó a través de una plataforma", sin alerta.
+- **Pago de un tercero:** John Miller paga de más → alerta de **posible triangulación** en la fila del pagador.
+
+Las reglas de los rieles están en `src/domain/rails.ts`, con fuente y fecha de consulta. Revísalas antes de cada demo: las tarifas cambian.

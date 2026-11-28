@@ -1,7 +1,9 @@
 import type { Currency, Money } from './types';
 
+// belo credits USD deposits (ACH, Wire, FedNow) in USDC, so USDC amounts are read as dollars.
+// The original text stays visible next to every reading.
 const CURRENCY_PATTERNS: Array<[RegExp, Currency]> = [
-  [/\bUSD\b|US\$|U\$S/i, 'USD'],
+  [/\bUSDC\b|\bUSD\b|US\$|U\$S/i, 'USD'],
   [/\bEUR\b|€/i, 'EUR'],
   [/\bCOP\b/i, 'COP'],
 ];
