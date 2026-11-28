@@ -25,8 +25,8 @@ export function BottomNav({ active, onSelect, onQr }: { active: Tab; onSelect: (
   return (
     <nav className="bottom-nav" aria-label="Navegación principal">
       {ITEMS.slice(0, 2).map(button)}
-      <button className="nav-qr" onClick={onQr} aria-label="Pagar con QR">
-        <Icon name="qr" size={26} />
+      <button className="nav-qr" onClick={onQr} aria-label="Abrir asistente">
+        <img className="belito-image" src="/belito.png" alt="" />
       </button>
       {ITEMS.slice(2).map(button)}
     </nav>

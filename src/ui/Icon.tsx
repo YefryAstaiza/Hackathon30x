@@ -23,6 +23,7 @@ const PATHS = {
   chat: 'M4 5h16v11H8l-4 4z',
   trend: 'M3 17l6-6 4 4 7-7M15 8h5v5',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v4M8 22h8',
 } as const;
 
 export type IconName = keyof typeof PATHS;
