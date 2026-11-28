@@ -5,6 +5,7 @@ import { HOME_SHORTCUTS, type HubId, type ShortcutAction } from '../shortcuts/sh
 interface HomeProps {
   emergencyPaused: boolean;
   onStartCase: () => void;
+  onPlan: () => void;
   onOpenCatalog: () => void;
   onOpenHub: (hubId: HubId) => void;
   onHelp: () => void;
@@ -14,6 +15,7 @@ interface HomeProps {
 export function Home({
   emergencyPaused,
   onStartCase,
+  onPlan,
   onOpenCatalog,
   onOpenHub,
   onHelp,
@@ -92,6 +94,15 @@ export function Home({
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600 }}>Fondos desde EE. UU.</div>
           <div className="muted small">Comparte un link y recibe fondos al instante.</div>
+        </div>
+        <Icon name="chevron" />
+      </button>
+
+      <button type="button" className="card row list-btn" onClick={onPlan}>
+        <div className="doc-kind"><Icon name="trend" /></div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 600 }}>Planea tu cobro</div>
+          <div className="muted small">Compara cuánto cuesta cada forma de pago y qué te llega.</div>
         </div>
         <Icon name="chevron" />
       </button>

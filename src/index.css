@@ -848,3 +848,12 @@ input, textarea, select { font: inherit; color: inherit; }
   .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 0; }
   .no-print { display: none !important; }
 }
+
+/* ---------- Planea tu cobro ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 500; }
+.chip.on { border-color: var(--violet); background: var(--violet-soft); color: var(--violet); }
+.plan-option.returned { opacity: 0.75; }
+.plan-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plan-figures > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.plan-figures strong { font-size: 17px; }

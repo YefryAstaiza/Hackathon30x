@@ -5,11 +5,12 @@ import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
+import { PlanCollection } from './ui/screens/PlanCollection';
 import { AgentChat } from './ui/screens/AgentChat';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { HubId } from './ui/shortcuts/shortcutsData';
 
-type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente';
+type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente' | 'plan';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
@@ -41,6 +42,11 @@ export default function App() {
     setScreen('expediente');
   }, []);
 
+  const startPlan = useCallback(() => {
+    setSheetRoute(null);
+    setScreen('plan');
+  }, []);
+
   const toggleEmergencyPause = useCallback(() => {
     setEmergencyPaused((prev) => {
       const next = !prev;
@@ -69,12 +75,14 @@ export default function App() {
           <Home
             emergencyPaused={emergencyPaused}
             onStartCase={startExpediente}
+            onPlan={startPlan}
             onOpenCatalog={() => setSheetRoute({ view: 'catalog' })}
             onOpenHub={openHub}
             onHelp={() => setScreen('ayuda')}
             onOutOfScope={outOfScope}
           />
         )}
+        {screen === 'plan' && <PlanCollection onBack={() => setScreen('inicio')} onStartCase={startExpediente} />}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
