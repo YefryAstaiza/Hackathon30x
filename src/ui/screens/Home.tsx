@@ -12,6 +12,8 @@ const SHORTCUTS: Array<{ label: string; icon: IconName; isNew?: boolean }> = [
   { label: 'Enviar USDT', icon: 'send' },
   { label: 'Pagar en LATAM', icon: 'qr' },
   { label: 'Expediente de cobro', icon: 'folder', isNew: true },
+  { label: 'Alcancía', icon: 'piggy' },
+  { label: 'Escanear', icon: 'scan' },
 ];
 
 export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
@@ -50,28 +52,6 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
         </div>
       </section>
 
-      <section className="card stack" aria-labelledby="cobros-title">
-        <div className="row between">
-          <h2 id="cobros-title" style={{ margin: 0, fontSize: 17 }}>Tus cobros del exterior</h2>
-          <span className="pill pill-violet tiny">Nuevo</span>
-        </div>
-        <div className="list-item">
-          <div className="doc-kind"><Icon name="globe" /></div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600 }}>Northwind Studio</div>
-            <div className="muted small">vía Payoneer · 5 mar 2026</div>
-          </div>
-          <div style={{ fontWeight: 700, color: 'var(--mint-ink)' }}>+1.728,00</div>
-        </div>
-        <div className="notice notice-gray">
-          <Icon name="folder" size={18} />
-          <span>Ordena ahora qué documento respalda este cobro. Si algún día te lo piden, ya lo tienes listo.</span>
-        </div>
-        <button className="btn btn-primary" onClick={onStartCase}>
-          Armar expediente <Icon name="chevron" size={18} />
-        </button>
-      </section>
-
       <button className="card row list-btn" onClick={() => onOutOfScope('Fondos desde EE. UU.')}>
         <div className="doc-kind"><Icon name="link" /></div>
         <div style={{ flex: 1 }}>
@@ -93,7 +73,7 @@ export function Home({ onStartCase, onHelp, onOutOfScope }: HomeProps) {
             onClick={() => (s.isNew ? onStartCase() : onOutOfScope(s.label))}
           >
             {s.isNew && <span className="badge-new">Nuevo</span>}
-            <span className="shortcut-icon"><Icon name={s.icon} /></span>
+            <span className="shortcut-icon"><Icon name={s.icon} size={28} /></span>
             {s.label}
           </button>
         ))}

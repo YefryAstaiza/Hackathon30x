@@ -1,148 +1,134 @@
 import { describe, expect, it } from 'vitest';
 import { buildBackingMap } from './backingMap';
-import { parseMoney, formatMoney } from './money';
-import type { CaseDocument, DeclaredPayment, ExtractedField, FieldKey } from './types';
+import { formatMoney, parseMoney } from './money';
+import { testDoc } from './testDocs';
 
-const declared: DeclaredPayment = {
-  pagador: 'Northwind Studio LLC',
-  monto: { cents: 180000, currency: 'USD' },
-  fecha: '2026-03-03',
-  concepto: 'diseño de marca',
-};
-
-function field(key: FieldKey, value: string, canonical?: string): ExtractedField {
-  return { key, value, canonical, fragment: { start: 0, end: value.length }, corrected: false };
-}
-
-function doc(id: string, kind: CaseDocument['kind'], fields: ExtractedField[], intermediary?: string): CaseDocument {
-  return { id, kind, title: id, text: '', fields, intermediary };
-}
-
-const factura = doc('factura', 'factura', [
-  field('pagador', 'Northwind Studio, LLC'),
-  field('monto', 'USD 1.800,00'),
-  field('fecha', '2026-03-03'),
-  field('concepto', 'Branding y diseño de identidad', 'diseño de marca'),
-]);
-
-const contrato = doc('contrato', 'contrato', [
-  field('pagador', 'NORTHWIND STUDIO LLC'),
-  field('concepto', 'Servicios de diseño de marca', 'diseño de marca'),
-]);
+const CONCEPT = { concepto: 'Diseño UX/UI' };
+const contrato = (extra = {}) =>
+  testDoc('contrato', { pagador: 'Northwind Digital LLC', monto: 'USD 1,800.00', fecha: '2026-10-01', ...CONCEPT, ...extra });
+const factura = (extra = {}) =>
+  testDoc('factura', { pagador: 'NORTHWIND DIGITAL LLC', monto: 'USD 1.800,00', fecha: '2026-10-24', ...CONCEPT, ...extra });
+const row = (docs: Parameters<typeof buildBackingMap>[0], i: number) => buildBackingMap(docs)[i];
 
 describe('money', () => {
-  it('parses Spanish and English formats into exact cents', () => {
+  it('parses Spanish, English and USDC formats into exact cents', () => {
     expect(parseMoney('USD 1.800,00')).toEqual({ cents: 180000, currency: 'USD' });
-    expect(parseMoney('US$ 1,765.00')).toEqual({ cents: 176500, currency: 'USD' });
-    expect(parseMoney('1800 USD')).toEqual({ cents: 180000, currency: 'USD' });
-  });
-
-  it('returns null for unreadable amounts', () => {
+    expect(parseMoney('USD $1,800.00')).toEqual({ cents: 180000, currency: 'USD' });
+    expect(parseMoney('1,797.00 USDC')).toEqual({ cents: 179700, currency: 'USD' });
     expect(parseMoney('mil ochocientos')).toBeNull();
   });
 
   it('formats in Spanish style', () => {
-    expect(formatMoney({ cents: 176500, currency: 'USD' })).toBe('USD 1.765,00');
+    expect(formatMoney({ cents: 159700, currency: 'USD' })).toBe('USD 1.597,00');
   });
 });
 
-describe('buildBackingMap', () => {
-  it('marks every field as matching when documents agree', () => {
-    const comprobante = doc('comprobante', 'comprobante', [
-      field('pagador', 'Northwind Studio LLC'),
-      field('monto', 'USD 1.800,00'),
-      field('fecha', '2026-03-03'),
-    ]);
-    const rows = buildBackingMap(declared, [factura, contrato, comprobante]);
+describe('buildBackingMap — the cuenta de cobro is the declared reference', () => {
+  it('marks every field as matching when the three documents agree', () => {
+    const comprobante = testDoc('comprobante', { pagador: 'Northwind Digital, LLC', monto: 'USD 1,800.00', fecha: '2026-10-25', ...CONCEPT });
+    const rows = buildBackingMap([contrato(), factura(), comprobante]);
     expect(rows.map((r) => r.status)).toEqual(['coincide', 'coincide', 'coincide', 'coincide']);
+    expect(rows[0].reference).toBe('NORTHWIND DIGITAL LLC');
   });
 
-  it('shows the payment chain when a platform pays on behalf of the client', () => {
-    const comprobante = doc(
-      'comprobante',
-      'comprobante',
-      [field('pagador', 'Northwind Studio LLC'), field('monto', 'USD 1.800,00'), field('fecha', '2026-03-03')],
-      'Payoneer',
-    );
-    const pagador = buildBackingMap(declared, [factura, contrato, comprobante])[0];
-    expect(pagador.status).toBe('coincide');
-    expect(pagador.chain).toEqual(['Northwind Studio LLC', 'Payoneer', 'belo']);
+  describe('pagador', () => {
+    it('flags a sender different from the client', () => {
+      const comprobante = testDoc('comprobante', { pagador: 'Carlos Alberto Méndez', monto: 'USD 1,800.00', fecha: '2026-10-25' });
+      const pagador = row([contrato(), factura(), comprobante], 0);
+      expect(pagador.status).toBe('revisar');
+      expect(pagador.differences[0]).toContain('Carlos Alberto Méndez');
+    });
+
+    it('shows the payment chain when a platform pays on behalf of the client', () => {
+      const comprobante = testDoc('comprobante', { pagador: 'Payoneer Inc.' }, { intermediary: 'Payoneer', rail: 'payoneer' });
+      const pagador = row([contrato(), factura(), comprobante], 0);
+      expect(pagador.status).toBe('revisar');
+      expect(pagador.chain).toEqual(['NORTHWIND DIGITAL LLC', 'Payoneer', 'belo']);
+      expect(pagador.differences[0]).toContain('plataforma intermediaria');
+    });
   });
 
-  it('asks to review when the receipt only names the platform', () => {
-    const comprobante = doc(
-      'comprobante',
-      'comprobante',
-      [field('pagador', 'Payoneer Inc.'), field('monto', 'USD 1.800,00'), field('fecha', '2026-03-03')],
-      'Payoneer',
-    );
-    const pagador = buildBackingMap(declared, [factura, contrato, comprobante])[0];
-    expect(pagador.status).toBe('revisar');
-    expect(pagador.suggestions).toEqual(['pago_via_intermediario']);
-    expect(pagador.chain).toEqual(['Northwind Studio LLC', 'Payoneer', 'belo']);
+  describe('monto', () => {
+    it('reports the contract difference and the published ACH fee on the receipt', () => {
+      const facturaParcial = factura({ monto: 'USD 1.600,00' });
+      const comprobante = testDoc('comprobante', { monto: 'USD 1,597.00' }, { rail: 'ach' });
+      const monto = row([contrato(), facturaParcial, comprobante], 1);
+      expect(monto.status).toBe('revisar');
+      expect(monto.differences).toEqual([
+        'contrato.pdf: USD 200,00 más que la cuenta de cobro',
+        'comprobante.pdf: USD 3,00 menos que la cuenta de cobro — coincide con la comisión publicada de ACH (USD 3,00)',
+      ]);
+      expect(monto.feeMatch?.rail).toBe('ach');
+    });
+
+    it('recognizes the Wire and Payoneer fees exactly', () => {
+      const wire = testDoc('comprobante', { monto: 'USD 1,780.00' }, { rail: 'wire' });
+      expect(row([factura(), wire], 1).feeMatch?.rail).toBe('wire');
+      const payoneer = testDoc('comprobante', { monto: '1,728.00 USDC' }, { rail: 'payoneer' });
+      expect(row([factura(), payoneer], 1).feeMatch?.rail).toBe('payoneer');
+    });
+
+    it('never claims a fee match when one cent is off', () => {
+      const comprobante = testDoc('comprobante', { monto: 'USD 1,796.99' }, { rail: 'ach' });
+      const monto = row([factura(), comprobante], 1);
+      expect(monto.feeMatch).toBeUndefined();
+      expect(monto.status).toBe('revisar');
+    });
+
+    it('explains a currency difference', () => {
+      const comprobante = testDoc('comprobante', { monto: 'EUR 1.650,00' }, { rail: 'sepa' });
+      expect(row([factura(), comprobante], 1).differences[0]).toContain('llegó en EUR');
+    });
   });
 
-  it('flags a smaller received amount with the exact difference and fee suggestion', () => {
-    const comprobante = doc('comprobante', 'comprobante', [
-      field('pagador', 'Northwind Studio LLC'),
-      field('monto', 'USD 1.765,00'),
-      field('fecha', '2026-03-03'),
-    ], 'Payoneer');
-    const monto = buildBackingMap(declared, [factura, contrato, comprobante])[1];
-    expect(monto.status).toBe('revisar');
-    expect(monto.difference).toBe('USD 35,00 menos de lo facturado');
-    expect(monto.suggestions).toEqual(['comision_intermediario', 'pago_parcial']);
+  describe('fecha y secuencia', () => {
+    it('matches when contract ≤ cuenta de cobro ≤ payment', () => {
+      const comprobante = testDoc('comprobante', { fecha: '2026-10-28' });
+      expect(row([contrato(), factura(), comprobante], 2).status).toBe('coincide');
+    });
+
+    it('flags a payment before the cuenta de cobro', () => {
+      const comprobante = testDoc('comprobante', { fecha: '2026-10-20' });
+      const fecha = row([contrato(), factura(), comprobante], 2);
+      expect(fecha.status).toBe('revisar');
+      expect(fecha.differences).toEqual(['El pago (2026-10-20) es anterior a la cuenta de cobro (2026-10-24)']);
+    });
+
+    it('flags a missing date', () => {
+      const comprobante = testDoc('comprobante', { fecha: '' });
+      const fecha = row([contrato(), factura(), comprobante], 2);
+      expect(fecha.status).toBe('revisar');
+      expect(fecha.differences).toEqual(['Falta la fecha en comprobante.pdf']);
+    });
   });
 
-  it('never treats an amount one cent off as matching', () => {
-    const comprobante = doc('comprobante', 'comprobante', [field('monto', 'USD 1.799,99')]);
-    const monto = buildBackingMap(declared, [factura, comprobante])[1];
-    expect(monto.status).toBe('revisar');
+  describe('servicio prestado', () => {
+    it('matches only when the semantic reader relates all three concepts', () => {
+      const docs = [
+        contrato({ concepto: 'UX/UI Design & Frontend services' }),
+        factura({ concepto: 'Sprint 1 y 2 - Diseño UX/UI' }),
+        testDoc('comprobante', { concepto: 'Contractor UI Design' }),
+      ].map((d) => ({ ...d, fields: d.fields.map((f) => (f.key === 'concepto' ? { ...f, canonical: 'diseño UX/UI y desarrollo web' } : f)) }));
+      const concepto = row(docs, 3);
+      expect(concepto.status).toBe('coincide');
+      expect(concepto.relatedConcept).toBe('diseño UX/UI y desarrollo web');
+    });
+
+    it('does not match unrelated concepts just because they are not empty', () => {
+      const comprobante = testDoc('comprobante', { concepto: 'Payroll bonus' });
+      expect(row([contrato(), factura(), comprobante], 3).status).toBe('revisar');
+    });
+
+    it('is unsupported when one document has no concept', () => {
+      const comprobante = testDoc('comprobante', { concepto: '' });
+      const concepto = row([contrato(), factura(), comprobante], 3);
+      expect(concepto.status).toBe('sin_respaldo');
+      expect(concepto.differences).toEqual(['comprobante.pdf no muestra el servicio']);
+    });
   });
 
-  it('suggests currency conversion when currencies differ', () => {
-    const comprobante = doc('comprobante', 'comprobante', [field('monto', 'EUR 1.650,00')]);
-    const monto = buildBackingMap(declared, [factura, comprobante])[1];
-    expect(monto.status).toBe('revisar');
-    expect(monto.suggestions).toEqual(['conversion_moneda']);
-  });
-
-  it('suggests crediting time when the receipt date is later', () => {
-    const comprobante = doc('comprobante', 'comprobante', [field('fecha', '2026-03-05')]);
-    const fecha = buildBackingMap(declared, [factura, comprobante])[2];
-    expect(fecha.status).toBe('revisar');
-    expect(fecha.difference).toBe('2 días después de la factura');
-    expect(fecha.suggestions).toEqual(['plazo_acreditacion']);
-  });
-
-  it('suggests an advance payment when the receipt date is earlier', () => {
-    const comprobante = doc('comprobante', 'comprobante', [field('fecha', '2026-02-28')]);
-    const fecha = buildBackingMap(declared, [factura, comprobante])[2];
-    expect(fecha.difference).toBe('3 días antes de la factura');
-    expect(fecha.suggestions).toEqual(['anticipo']);
-  });
-
-  it('ignores the contract signing date when comparing dates', () => {
-    const contratoConFecha = doc('contrato', 'contrato', [field('fecha', '2026-01-10')]);
-    const fecha = buildBackingMap(declared, [factura, contratoConFecha])[2];
-    expect(fecha.status).toBe('coincide');
-    expect(fecha.evidence.map((e) => e.docId)).toEqual(['factura']);
-  });
-
-  it('relates concepts written differently through the canonical form', () => {
-    const concepto = buildBackingMap(declared, [factura, contrato])[3];
-    expect(concepto.status).toBe('coincide');
-    expect(concepto.evidence).toHaveLength(2);
-  });
-
-  it('marks a field without evidence as unsupported', () => {
-    const rows = buildBackingMap(declared, [contrato]);
-    expect(rows[1].status).toBe('sin_respaldo');
-    expect(rows[2].status).toBe('sin_respaldo');
-  });
-
-  it('flags a different payer name', () => {
-    const otra = doc('factura', 'factura', [field('pagador', 'Contoso Ltd')]);
-    expect(buildBackingMap(declared, [otra])[0].status).toBe('revisar');
+  it('marks fields as unsupported when there is no evidence at all', () => {
+    const rows = buildBackingMap([testDoc('comprobante', {})]);
+    expect(rows.every((r) => r.status === 'sin_respaldo')).toBe(true);
   });
 });

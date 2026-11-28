@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SyntheticExtractor } from './adapters/syntheticExtractor';
 import { BottomNav, type Tab } from './ui/BottomNav';
-import { CaseFlow } from './ui/caseflow/CaseFlow';
+import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
@@ -43,7 +43,7 @@ export default function App() {
           />
         )}
         {screen === 'pausa' && <PausedAccount onBack={() => setScreen('ayuda')} onStartCase={() => setScreen('expediente')} />}
-        {screen === 'expediente' && <CaseFlow extractor={extractor} onExit={() => setScreen('inicio')} />}
+        {screen === 'expediente' && <ExpedienteModule extractor={extractor} onBack={() => setScreen('inicio')} />}
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
       {showNav && <BottomNav active="inicio" onSelect={selectTab} onQr={() => outOfScope('Pagar con QR')} />}

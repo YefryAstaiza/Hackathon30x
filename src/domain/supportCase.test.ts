@@ -1,57 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { buildSupportCase } from './supportCase';
-import type { BackingRow, DeclaredPayment } from './types';
+import { buildBackingMap } from './backingMap';
+import { buildSupportNote } from './supportCase';
+import { testDoc } from './testDocs';
 
-const declared: DeclaredPayment = {
-  pagador: 'Northwind Studio LLC',
-  monto: { cents: 180000, currency: 'USD' },
-  fecha: '2026-03-03',
-  concepto: 'diseño de marca',
-};
-
-const rows: BackingRow[] = [
-  {
-    field: 'pagador', declared: 'Northwind Studio LLC', status: 'coincide', suggestions: [],
-    chain: ['Northwind Studio LLC', 'Payoneer', 'belo'],
-    evidence: [{ docId: 'f', docKind: 'factura', docTitle: 'Factura FV-0042', value: 'Northwind Studio, LLC', fragment: { start: 0, end: 1 }, matches: true }],
-  },
-  {
-    field: 'monto', declared: 'USD 1.800,00', status: 'revisar', suggestions: ['comision_intermediario'],
-    difference: 'USD 35,00 menos de lo facturado',
-    evidence: [{ docId: 'c', docKind: 'comprobante', docTitle: 'Comprobante Payoneer', value: 'USD 1.765,00', fragment: { start: 0, end: 1 }, matches: false }],
-  },
-  { field: 'fecha', declared: '2026-03-03', status: 'coincide', suggestions: [], evidence: [] },
-  { field: 'concepto', declared: 'diseño de marca', status: 'sin_respaldo', suggestions: [], evidence: [] },
+const docs = [
+  testDoc('contrato', { pagador: 'Northwind Digital LLC', monto: 'USD 1,800.00', fecha: '2026-10-01', concepto: 'UX' }, { title: 'Contractor_Agreement.pdf' }),
+  testDoc('factura', { pagador: 'Northwind Digital LLC', monto: 'USD 1.600,00', fecha: '2026-10-24', concepto: 'UX' }, { title: 'Cuenta_de_Cobro_014.pdf' }),
+  testDoc('comprobante', { pagador: 'Northwind Digital LLC', monto: 'USD 1,597.00', fecha: '2026-10-25' }, { title: 'Voucher_ACH.pdf', rail: 'ach' }),
 ];
+const rows = buildBackingMap(docs);
+const note = buildSupportNote({ docs, rows, clarifications: { monto: 'monto_parcial', concepto: 'concepto_memo' } });
 
-describe('buildSupportCase', () => {
-  const text = buildSupportCase({
-    declared,
-    rows,
-    explanations: { monto: { kind: 'comision_intermediario', text: 'Payoneer descontó USD 35 de comisión.' } },
-    question: '¿Qué documento adicional necesitan para este cobro?',
+describe('buildSupportNote', () => {
+  it('lists the three files and the rail', () => {
+    expect(note).toContain('- Contrato: Contractor_Agreement.pdf');
+    expect(note).toContain('- Cuenta de cobro: Cuenta_de_Cobro_014.pdf');
+    expect(note).toContain('- Comprobante: Voucher_ACH.pdf (riel: ACH)');
   });
 
-  it('lists each declared field with its document', () => {
-    expect(text).toContain('Pagador: Northwind Studio LLC');
-    expect(text).toContain('Cadena del pago: Northwind Studio LLC → Payoneer → belo');
-    expect(text).toContain('Factura FV-0042');
+  it('states each field with its status and evidence', () => {
+    expect(note).toContain('- Pagador: Coincide — Northwind Digital LLC');
+    expect(note).toContain('- Monto: Revisar diferencia — Contractor_Agreement.pdf: USD 200,00 más que la cuenta de cobro');
+    expect(note).toContain('coincide con la comisión publicada de ACH');
+    expect(note).toContain('- Fecha y secuencia: Coincide — 2026-10-01 → 2026-10-24 → 2026-10-25');
+    expect(note).toContain('- Servicio prestado: Sin respaldo en estos archivos — Voucher_ACH.pdf no muestra el servicio');
   });
 
-  it('includes the difference and the user explanation', () => {
-    expect(text).toContain('USD 35,00 menos de lo facturado');
-    expect(text).toContain('Payoneer descontó USD 35 de comisión.');
-  });
-
-  it('states openly what has no support', () => {
-    expect(text).toContain('Concepto: diseño de marca — no adjunté un documento que lo respalde');
-  });
-
-  it('ends with the user question', () => {
-    expect(text.trim().endsWith('¿Qué documento adicional necesitan para este cobro?')).toBe(true);
+  it('includes the clarification the person chose', () => {
+    expect(note).toContain('  Aclaración: Pago parcial o anticipo');
+    expect(note).toContain('  Aclaración: El comprobante no muestra el campo Memo');
   });
 
   it('never uses forbidden approval language', () => {
-    expect(text.toLowerCase()).not.toMatch(/aprobad|válid|valid/);
+    expect(note.toLowerCase()).not.toMatch(/aprobad|válid|valid|probabilidad/);
   });
 });

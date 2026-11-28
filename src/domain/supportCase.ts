@@ -1,53 +1,48 @@
-import { FIELD_LABELS } from './explanations';
-import type { BackingRow, DeclaredPayment, FieldKey, UserExplanation } from './types';
+import { CLARIFICATIONS, type ClarificationId, FIELD_LABELS, KIND_LABELS, STATUS_LABELS } from './clarifications';
+import { RAILS } from './rails';
+import type { BackingRow, CaseDocument, FieldKey } from './types';
 
-export interface SupportCaseInput {
-  declared: DeclaredPayment;
+export interface SupportNoteInput {
+  docs: CaseDocument[];
   rows: BackingRow[];
-  explanations: Partial<Record<FieldKey, UserExplanation>>;
-  question: string;
+  clarifications: Partial<Record<FieldKey, ClarificationId>>;
 }
 
-function docList(row: BackingRow): string {
-  const titles = [...new Set(row.evidence.filter((e) => e.matches).map((e) => e.docTitle))];
-  return titles.join(', ');
-}
-
-function describeRow(row: BackingRow, explanation?: UserExplanation): string[] {
-  const label = `${FIELD_LABELS[row.field]}: ${row.declared}`;
-  const lines: string[] = [];
-
-  if (row.status === 'sin_respaldo') {
-    lines.push(`- ${label} — no adjunté un documento que lo respalde.`);
-  } else if (row.status === 'coincide') {
-    lines.push(`- ${label} — figura en: ${docList(row)}.`);
-  } else {
-    const differing = row.evidence
-      .filter((e) => !e.matches)
-      .map((e) => `${e.docTitle} dice "${e.value}"`)
-      .join('; ');
-    lines.push(`- ${label} — hay una diferencia: ${row.difference ?? differing}.`);
-    if (row.difference && differing) lines.push(`  Detalle: ${differing}.`);
-  }
-
-  if (row.chain) lines.push(`  Cadena del pago: ${row.chain.join(' → ')}.`);
-  if (explanation?.text.trim()) lines.push(`  Mi explicación: ${explanation.text.trim()}`);
-  return lines;
+function detail(row: BackingRow): string {
+  if (row.status !== 'coincide') return row.differences.join('; ') || 'sin evidencia en los archivos';
+  if (row.field === 'fecha') return row.evidence.map((e) => e.value).join(' → ');
+  const titles = [...new Set(row.evidence.map((e) => e.docTitle))].join(', ');
+  return `${row.reference} (en ${titles})`;
 }
 
 /**
- * Builds a plain-text message the user can paste into a support chat.
- * Generated from a fixed template (no AI) so it never adds content the user did not confirm.
+ * Plain-text note the person pastes into belo's support chat.
+ * Built from a fixed template (no AI) so it never adds content the person did not confirm.
  */
-export function buildSupportCase({ declared, rows, explanations, question }: SupportCaseInput): string {
-  const body = rows.flatMap((row) => describeRow(row, explanations[row.field]));
+export function buildSupportNote({ docs, rows, clarifications }: SupportNoteInput): string {
+  const files = docs.map((d) => {
+    const rail = d.kind === 'comprobante' && d.rail ? ` (riel: ${RAILS[d.rail].label})` : '';
+    return `- ${KIND_LABELS[d.kind]}: ${d.title}${rail}`;
+  });
+
+  const fields = rows.flatMap((row) => {
+    const lines = [`- ${FIELD_LABELS[row.field]}: ${STATUS_LABELS[row.status]} — ${detail(row)}`];
+    if (row.chain) lines.push(`  Cadena del pago: ${row.chain.join(' → ')}`);
+    const chosen = clarifications[row.field];
+    if (chosen && row.status !== 'coincide') lines.push(`  Aclaración: ${CLARIFICATIONS[chosen].label}`);
+    return lines;
+  });
+
   return [
     'Hola, equipo de soporte de belo.',
-    `Les escribo por un cobro del exterior de ${declared.pagador}. Ordené mis documentos así:`,
+    'Les comparto el respaldo ordenado de un cobro del exterior.',
     '',
-    ...body,
+    'Archivos adjuntos:',
+    ...files,
     '',
-    'Adjunto los documentos mencionados.',
-    question.trim(),
+    'Revisión de los 4 datos:',
+    ...fields,
+    '',
+    '¿Necesitan algún documento adicional sobre este cobro?',
   ].join('\n');
 }

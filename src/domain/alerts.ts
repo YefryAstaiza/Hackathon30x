@@ -1,9 +1,9 @@
 import { parseMoney } from './money';
 import { normalizeName } from './normalize';
 import { RAILS, THIRD_PARTY_USD_CAP_CENTS, USD_RAILS } from './rails';
-import type { CaseDocument, DeclaredPayment, FieldKey } from './types';
+import type { CaseDocument, FieldKey } from './types';
 
-export type AlertKind = 'posible_triangulacion' | 'tope_terceros_usd' | 'sepa_terceros';
+export type AlertKind = 'tercero_desconocido' | 'sobrepago' | 'tope_terceros_usd' | 'sepa_terceros';
 
 export interface ContextAlert {
   kind: AlertKind;
@@ -14,72 +14,69 @@ export interface ContextAlert {
   source?: string;
 }
 
-// Fixed, reviewed copy. Alerts inform a rule or a risk; they never suggest how to avoid a control.
-const TRIANGULATION_TEXT =
-  'Si alguien te envió dinero desde la cuenta de un tercero que no conoces, o te depositó de más, ' +
-  'y te pide por llamada o WhatsApp devolver o reenviar una parte a otra cuenta o billetera, detente: ' +
-  'puede ser una estafa. Antes de mover el dinero, escribe a soporte de belo por sus canales oficiales.';
+// Fixed, reviewed copy. Alerts inform a rule or a risk; they never suggest how to avoid a control
+// and never state that something IS fraud.
+const UNKNOWN_PAYER_TEXT =
+  'Si alguien que no es tu cliente te envió dinero y te pide por llamada o WhatsApp devolverlo o reenviarlo ' +
+  'a otra cuenta o billetera, detente: puede ser una estafa de triangulación. Escribe a soporte de belo desde la app.';
 
-function isUnknownThirdParty(doc: CaseDocument, payer: string, declared: DeclaredPayment): boolean {
-  const name = normalizeName(payer);
-  if (name === normalizeName(declared.pagador)) return false;
-  if (doc.intermediary && name === normalizeName(doc.intermediary)) return false;
-  return true;
+const OVERPAYMENT_TEXT =
+  'Si el pagador te dice por llamada o WhatsApp que envió dinero de más por error y te pide devolver la diferencia ' +
+  'a otra cuenta o billetera cripto, detente: puede ser una estafa de triangulación.';
+
+function field(doc: CaseDocument | undefined, key: FieldKey): string | undefined {
+  const value = doc?.fields.find((f) => f.key === key)?.value.trim();
+  return value || undefined;
 }
 
 /** Contextual alerts shown inside the backing map. Deterministic rules, no AI. */
-export function buildAlerts(declared: DeclaredPayment, docs: CaseDocument[]): ContextAlert[] {
+export function buildAlerts(docs: CaseDocument[]): ContextAlert[] {
+  const factura = docs.find((d) => d.kind === 'factura');
+  const contrato = docs.find((d) => d.kind === 'contrato');
+  const comprobante = docs.find((d) => d.kind === 'comprobante');
+  if (!comprobante) return [];
+
   const alerts: ContextAlert[] = [];
-  const receipts = docs.filter((d) => d.kind === 'comprobante');
+  const knownPayers = [field(factura, 'pagador'), field(contrato, 'pagador'), comprobante.intermediary]
+    .filter((p): p is string => !!p)
+    .map(normalizeName);
 
-  for (const doc of receipts) {
-    const payer = doc.fields.find((f) => f.key === 'pagador')?.value;
-    const amountText = doc.fields.find((f) => f.key === 'monto')?.value;
-    const received = amountText ? parseMoney(amountText) : null;
+  const payer = field(comprobante, 'pagador');
+  if (payer && knownPayers.length > 0 && !knownPayers.includes(normalizeName(payer))) {
+    alerts.push({ kind: 'tercero_desconocido', field: 'pagador', tone: 'warning', title: 'Posible triangulación: remitente desconocido', text: UNKNOWN_PAYER_TEXT });
+  }
 
-    const unknownPayer = !!payer && isUnknownThirdParty(doc, payer, declared);
-    const paidMore = !!received && received.currency === declared.monto.currency && received.cents > declared.monto.cents;
+  const received = parseMoney(field(comprobante, 'monto') ?? '');
+  const invoiced = parseMoney(field(factura, 'monto') ?? field(contrato, 'monto') ?? '');
+  if (received && invoiced && received.currency === invoiced.currency && received.cents > invoiced.cents) {
+    alerts.push({ kind: 'sobrepago', field: 'monto', tone: 'warning', title: 'Posible triangulación: te pagaron de más', text: OVERPAYMENT_TEXT });
+  }
 
-    if ((unknownPayer || paidMore) && !alerts.some((a) => a.kind === 'posible_triangulacion')) {
-      alerts.push({
-        kind: 'posible_triangulacion',
-        field: unknownPayer ? 'pagador' : 'monto',
-        tone: 'warning',
-        title: 'Posible triangulación',
-        text: TRIANGULATION_TEXT,
-      });
-    }
+  const isIndividual = comprobante.payerKind === 'persona';
+  if (isIndividual && comprobante.rail && USD_RAILS.includes(comprobante.rail) && received?.currency === 'USD' && received.cents > THIRD_PARTY_USD_CAP_CENTS) {
+    alerts.push({
+      kind: 'tope_terceros_usd',
+      field: 'monto',
+      tone: 'info',
+      title: 'Regla de la cuenta en dólares',
+      text:
+        'belo devuelve al origen las transferencias de terceros mayores a 4.000 USD por operación. ' +
+        'No aplica a cuentas propias ni a empresas. Si esperas un pago así, consulta con soporte de belo cómo recibirlo.',
+      source: 'Cuenta en dólares: límites para recibir transferencias',
+    });
+  }
 
-    const isIndividual = doc.payerKind === 'persona';
-    if (
-      isIndividual && doc.rail && USD_RAILS.includes(doc.rail) &&
-      declared.monto.currency === 'USD' && declared.monto.cents > THIRD_PARTY_USD_CAP_CENTS &&
-      !alerts.some((a) => a.kind === 'tope_terceros_usd')
-    ) {
-      alerts.push({
-        kind: 'tope_terceros_usd',
-        field: 'monto',
-        tone: 'info',
-        title: 'Regla de la cuenta en dólares',
-        text:
-          'belo devuelve al origen las transferencias de terceros mayores a 4.000 USD por operación. ' +
-          'No aplica a cuentas propias ni a empresas. Si esperas un pago así, consulta con soporte de belo cómo recibirlo.',
-        source: 'Cuenta en dólares: límites para recibir transferencias',
-      });
-    }
-
-    if (isIndividual && doc.rail === 'sepa' && !alerts.some((a) => a.kind === 'sepa_terceros')) {
-      alerts.push({
-        kind: 'sepa_terceros',
-        field: 'pagador',
-        tone: 'info',
-        title: 'Regla de la cuenta en euros',
-        text:
-          'belo devuelve automáticamente las transferencias SEPA desde cuentas de terceros. ' +
-          'Se aceptan desde cuentas a tu nombre, pagos de nómina o cuentas de empresas.',
-        source: RAILS.sepa.source,
-      });
-    }
+  if (isIndividual && comprobante.rail === 'sepa') {
+    alerts.push({
+      kind: 'sepa_terceros',
+      field: 'pagador',
+      tone: 'info',
+      title: 'Regla de la cuenta en euros',
+      text:
+        'belo devuelve automáticamente las transferencias SEPA desde cuentas de terceros. ' +
+        'Se aceptan desde cuentas a tu nombre, pagos de nómina o cuentas de empresas.',
+      source: RAILS.sepa.source,
+    });
   }
   return alerts;
 }

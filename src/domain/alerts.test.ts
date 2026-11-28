@@ -1,57 +1,52 @@
 import { describe, expect, it } from 'vitest';
 import { buildAlerts } from './alerts';
-import type { CaseDocument, DeclaredPayment, ExtractedField, FieldKey } from './types';
+import { testDoc } from './testDocs';
 
-const declared: DeclaredPayment = {
-  pagador: 'Northwind Studio LLC',
-  monto: { cents: 180000, currency: 'USD' },
-  fecha: '2026-03-03',
-  concepto: 'diseño de marca',
-};
-
-const f = (key: FieldKey, value: string): ExtractedField => ({ key, value, fragment: { start: 0, end: 1 }, corrected: false });
-const receipt = (payer: string, amount: string, extra: Partial<CaseDocument> = {}): CaseDocument => ({
-  id: 'c', kind: 'comprobante', title: 'Comprobante', text: '', fields: [f('pagador', payer), f('monto', amount)], ...extra,
-});
-const kinds = (docs: CaseDocument[], d = declared) => buildAlerts(d, docs).map((a) => a.kind);
+const contrato = testDoc('contrato', { pagador: 'Northwind Digital LLC', monto: 'USD 1,800.00' });
+const factura = testDoc('factura', { pagador: 'Northwind Digital LLC', monto: 'USD 1.800,00' });
+const kinds = (comprobante: ReturnType<typeof testDoc>) => buildAlerts([contrato, factura, comprobante]).map((a) => a.kind);
 
 describe('buildAlerts', () => {
-  it('stays silent when the client pays the invoiced amount minus a fee', () => {
-    expect(kinds([receipt('Northwind Studio LLC', '1.797,00 USDC', { rail: 'ach', payerKind: 'empresa' })])).toEqual([]);
+  it('stays silent when the client pays the invoice minus a fee', () => {
+    expect(kinds(testDoc('comprobante', { pagador: 'NORTHWIND DIGITAL LLC', monto: 'USD 1,797.00' }, { rail: 'ach', payerKind: 'empresa' }))).toEqual([]);
   });
 
   it('stays silent when the payer is the known platform', () => {
-    expect(kinds([receipt('Payoneer Inc.', '1.728,00 USDC', { intermediary: 'Payoneer', rail: 'payoneer' })])).toEqual([]);
+    expect(kinds(testDoc('comprobante', { pagador: 'Payoneer Inc.', monto: '1,728.00 USDC' }, { intermediary: 'Payoneer', rail: 'payoneer' }))).toEqual([]);
   });
 
-  it('warns about possible triangulation when an unknown third party pays', () => {
-    const alerts = buildAlerts(declared, [receipt('John Miller', '1.797,00 USDC', { rail: 'ach', payerKind: 'persona' })]);
-    expect(alerts.map((a) => a.kind)).toEqual(['posible_triangulacion']);
-    expect(alerts[0].field).toBe('pagador');
+  it('warns about an unknown third party on the payer row', () => {
+    const alerts = buildAlerts([contrato, factura, testDoc('comprobante', { pagador: 'Carlos Alberto Méndez', monto: 'USD 1,800.00' }, { rail: 'ach' })]);
+    expect(alerts.map((a) => [a.kind, a.field])).toEqual([['tercero_desconocido', 'pagador']]);
     expect(alerts[0].text).toContain('puede ser una estafa');
   });
 
-  it('warns about possible triangulation when more than invoiced arrives', () => {
-    const alerts = buildAlerts(declared, [receipt('Northwind Studio LLC', '2.297,00 USDC', { rail: 'ach' })]);
-    expect(alerts.map((a) => [a.kind, a.field])).toEqual([['posible_triangulacion', 'monto']]);
+  it('warns about an overpayment on the amount row', () => {
+    const alerts = buildAlerts([contrato, factura, testDoc('comprobante', { pagador: 'Northwind Digital LLC', monto: 'USD 2,400.00' }, { rail: 'ach' })]);
+    expect(alerts.map((a) => [a.kind, a.field])).toEqual([['sobrepago', 'monto']]);
+    expect(alerts[0].text).toContain('devolver la diferencia');
   });
 
-  it('informs the third-party cap only for individuals above 4.000 USD on USD rails', () => {
-    const big = { ...declared, monto: { cents: 450000, currency: 'USD' as const } };
-    expect(kinds([receipt('Northwind Studio LLC', '4.497,00 USDC', { rail: 'ach', payerKind: 'persona' })], big)).toContain('tope_terceros_usd');
-    expect(kinds([receipt('Northwind Studio LLC', '4.497,00 USDC', { rail: 'ach', payerKind: 'empresa' })], big)).not.toContain('tope_terceros_usd');
-    expect(kinds([receipt('Northwind Studio LLC', '1.797,00 USDC', { rail: 'ach', payerKind: 'persona' })])).not.toContain('tope_terceros_usd');
+  it('raises both alerts for an unknown third party who overpays', () => {
+    expect(kinds(testDoc('comprobante', { pagador: 'Carlos Alberto Méndez (Cuenta Personal)', monto: 'USD 2,400.00' }, { rail: 'ach', payerKind: 'persona' })))
+      .toEqual(['tercero_desconocido', 'sobrepago']);
   });
 
-  it('never suggests splitting a payment to stay under a limit', () => {
-    const big = { ...declared, monto: { cents: 450000, currency: 'USD' as const } };
-    const text = buildAlerts(big, [receipt('Northwind Studio LLC', '4.497,00 USDC', { rail: 'ach', payerKind: 'persona' })])
+  it('informs the 4.000 USD cap only for individuals on USD rails', () => {
+    const big = (payerKind: 'persona' | 'empresa') =>
+      testDoc('comprobante', { pagador: 'Northwind Digital LLC', monto: 'USD 4,500.00' }, { rail: 'ach', payerKind });
+    expect(kinds(big('persona'))).toContain('tope_terceros_usd');
+    expect(kinds(big('empresa'))).not.toContain('tope_terceros_usd');
+  });
+
+  it('informs that SEPA transfers from individuals are returned', () => {
+    expect(kinds(testDoc('comprobante', { pagador: 'Northwind Digital LLC', monto: 'EUR 1.650,00' }, { rail: 'sepa', payerKind: 'persona' }))).toContain('sepa_terceros');
+    expect(kinds(testDoc('comprobante', { pagador: 'Northwind Digital LLC', monto: 'EUR 1.650,00' }, { rail: 'sepa', payerKind: 'empresa' }))).not.toContain('sepa_terceros');
+  });
+
+  it('never suggests splitting a payment or states fraud as a fact', () => {
+    const text = buildAlerts([contrato, factura, testDoc('comprobante', { pagador: 'Carlos Méndez', monto: 'USD 4,500.00' }, { rail: 'ach', payerKind: 'persona' })])
       .map((a) => a.text).join(' ').toLowerCase();
-    expect(text).not.toMatch(/divid|fraccion|partes|varios pagos/);
-  });
-
-  it('informs that SEPA transfers from individual third parties are returned', () => {
-    expect(kinds([receipt('Northwind Studio LLC', 'EUR 1.650,00', { rail: 'sepa', payerKind: 'persona' })])).toContain('sepa_terceros');
-    expect(kinds([receipt('Northwind Studio LLC', 'EUR 1.650,00', { rail: 'sepa', payerKind: 'empresa' })])).not.toContain('sepa_terceros');
+    expect(text).not.toMatch(/divid|fraccion|varios pagos|es una estafa/);
   });
 });
