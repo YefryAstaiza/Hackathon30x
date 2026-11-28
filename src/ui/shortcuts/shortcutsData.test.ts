@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import {
+  HOME_SHORTCUTS,
+  HUB_DEFINITIONS,
+  SHORTCUT_SECTIONS,
+} from './shortcutsData';
+
+describe('Centralized belo shortcuts', () => {
+  it('exposes the 6 Home shortcuts without duplicating Escanear QR', () => {
+    expect(HOME_SHORTCUTS.map((s) => s.label)).toEqual([
+      'Giro global',
+      'Enviar USDT',
+      'Pagar en LATAM',
+      'Expediente de cobro',
+      'Alcancía',
+      'Recargar',
+    ]);
+    expect(HOME_SHORTCUTS.some((s) => s.label.toLowerCase().includes('escanear'))).toBe(false);
+    const expediente = HOME_SHORTCUTS.find((s) => s.label === 'Expediente de cobro');
+    expect(expediente?.isNew).toBe(true);
+    expect(expediente?.action).toEqual({ type: 'expediente' });
+  });
+
+  it('organizes the 12 centralized shortcuts into 3 blocks of 4 items', () => {
+    expect(SHORTCUT_SECTIONS).toHaveLength(3);
+    expect(SHORTCUT_SECTIONS.map((s) => s.title)).toEqual([
+      'Cobrar y recargar',
+      'Cruzar fronteras y viajar',
+      'Usar y proteger tu dinero',
+    ]);
+    for (const section of SHORTCUT_SECTIONS) {
+      expect(section.items).toHaveLength(4);
+    }
+
+    const allItems = SHORTCUT_SECTIONS.flatMap((s) => s.items);
+    expect(allItems).toHaveLength(12);
+    const labels = allItems.map((i) => i.label);
+    expect(new Set(labels).size).toBe(12);
+
+    const newItems = allItems.filter((i) => i.isNew).map((i) => i.label);
+    expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo']);
+  });
+
+  it('maps every hub shortcut action to a valid hub definition with options', () => {
+    const allActions = [
+      ...HOME_SHORTCUTS.map((s) => s.action),
+      ...SHORTCUT_SECTIONS.flatMap((sec) => sec.items.map((i) => i.action)),
+    ];
+
+    for (const action of allActions) {
+      if (action.type === 'hub') {
+        const def = HUB_DEFINITIONS[action.hubId];
+        expect(def).toBeDefined();
+        expect(def.options.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+
+    expect(HUB_DEFINITIONS.giro_global.protectsOnCall).toBe(true);
+    expect(HUB_DEFINITIONS.modo_viajero.options.map((o) => o.title)).toEqual([
+      'Comprar eSIM',
+      'Hospedajes 60% OFF (belo Travel)',
+      'Gift Card Uber',
+    ]);
+  });
+});

@@ -17,15 +17,28 @@ type ModalState =
   | { type: 'edit'; doc: CaseDocument }
   | { type: 'compare'; field: FieldKey };
 
-export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExtractor; onBack: () => void }) {
+export function ExpedienteModule({
+  extractor,
+  onBack,
+  callActive: externalCallActive,
+  onToggleCall,
+}: {
+  extractor: DocumentExtractor;
+  onBack: () => void;
+  callActive?: boolean;
+  onToggleCall?: () => void;
+}) {
   const [caseId, setCaseId] = useState<CaseId>('camila_parcial');
   const [docs, setDocs] = useState<CaseDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('soportes');
   const [clarifications, setClarifications] = useState<Partial<Record<FieldKey, ClarificationId>>>({});
-  const [callActive, setCallActive] = useState(false);
+  const [internalCallActive, setInternalCallActive] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
+
+  const callActive = externalCallActive ?? internalCallActive;
+  const toggleCall = onToggleCall ?? (() => setInternalCallActive((v) => !v));
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +82,7 @@ export function ExpedienteModule({ extractor, onBack }: { extractor: DocumentExt
         <span className="tiny muted">{activeCase.description}</span>
       </div>
 
-      <button className="call-toggle no-print" aria-pressed={callActive} onClick={() => setCallActive((v) => !v)}>
+      <button className="call-toggle no-print" aria-pressed={callActive} onClick={toggleCall}>
         <span>📞 Simular llamada activa</span>
         <span className="switch" aria-hidden="true" />
       </button>
