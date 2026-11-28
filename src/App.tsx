@@ -5,8 +5,9 @@ import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
+import { AgentChat } from './ui/screens/AgentChat';
 
-type Screen = 'inicio' | 'ayuda' | 'pausa' | 'expediente';
+type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
@@ -42,11 +43,12 @@ export default function App() {
             onOutOfScope={outOfScope}
           />
         )}
+        {screen === 'chat' && <AgentChat onBack={() => setScreen('inicio')} />}
         {screen === 'pausa' && <PausedAccount onBack={() => setScreen('ayuda')} onStartCase={() => setScreen('expediente')} />}
         {screen === 'expediente' && <ExpedienteModule extractor={extractor} onBack={() => setScreen('inicio')} />}
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
-      {showNav && <BottomNav active="inicio" onSelect={selectTab} onQr={() => outOfScope('Pagar con QR')} />}
+      {showNav && <BottomNav active="inicio" onSelect={selectTab} onQr={() => setScreen('chat')} />}
     </div>
   );
 }
