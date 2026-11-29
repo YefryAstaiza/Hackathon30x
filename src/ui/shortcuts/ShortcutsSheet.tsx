@@ -30,6 +30,8 @@ import {
 } from '../topUp/TopUpFundsView';
 import { TravelerFlow } from '../traveler/TravelerFlow';
 import type { TravelerFlowId } from '../../domain/travelerDemo';
+import { GlobalTransferFlow } from './GlobalTransferFlow';
+import type { GlobalTransferFlowId } from '../../domain/globalTransferDemo';
 import {
   DISPLAY_CURRENCIES,
   type DisplayCurrencyId,
@@ -48,6 +50,7 @@ export type SheetRoute =
   | { view: 'top_up'; flow: TopUpFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'client_charge'; flow: ClientChargeFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'traveler'; flow: TravelerFlowId; fromCatalog: boolean }
+  | { view: 'global_transfer'; flow: GlobalTransferFlowId; fromCatalog: boolean }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
@@ -64,6 +67,7 @@ interface ShortcutsSheetProps {
   onPullFunds: (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => void;
   onCreditFunds: (creditedUsdtCents: number, sourceLabel: string) => void;
   onTravelerPurchaseComplete: () => void;
+  onGlobalTransferComplete: () => void;
   onRecordClientCharge: (record: ChargeRecord) => void;
   onResetExternalBalance: (platform: 'payoneer' | 'airtm') => void;
   onToggleCall: () => void;
@@ -91,6 +95,7 @@ export function ShortcutsSheet({
   onPullFunds,
   onCreditFunds,
   onTravelerPurchaseComplete,
+  onGlobalTransferComplete,
   onRecordClientCharge,
   onResetExternalBalance,
   onToggleCall,
@@ -124,7 +129,8 @@ export function ShortcutsSheet({
       setSelectedOptionId(
         route.hubId === 'pagar_latam' ||
         route.hubId === 'enviar_cripto' ||
-        route.hubId === 'modo_viajero'
+        route.hubId === 'modo_viajero' ||
+        route.hubId === 'giro_global'
           ? null
           : firstOption
             ? firstOption.id
@@ -165,6 +171,8 @@ export function ShortcutsSheet({
       e.preventDefault();
       if (route.view === 'traveler') {
         onNavigate({ view: 'hub', hubId: 'modo_viajero', fromCatalog: route.fromCatalog });
+      } else if (route.view === 'global_transfer') {
+        onNavigate({ view: 'hub', hubId: 'giro_global', fromCatalog: route.fromCatalog });
       } else if (
         route.view === 'receive_abroad' ||
         route.view === 'top_up' ||
@@ -200,7 +208,8 @@ export function ShortcutsSheet({
     hub?.options.find((o) => o.id === selectedOptionId) ??
     (hub?.id === 'pagar_latam' ||
     hub?.id === 'enviar_cripto' ||
-    hub?.id === 'modo_viajero' ? undefined : hub?.options[0]);
+    hub?.id === 'modo_viajero' ||
+    hub?.id === 'giro_global' ? undefined : hub?.options[0]);
 
   return (
     <div
@@ -623,16 +632,57 @@ export function ShortcutsSheet({
           </>
         )}
 
+        {route.view === 'global_transfer' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <span className="hub-header-icon">
+                  <Icon name="globe" size={24} stroke={2} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h1 id={titleId} className="sheet-title">{HUB_DEFINITIONS.giro_global.title}</h1>
+                  <span className="hub-consolidated-tag">Giro de ejemplo · Simulación</span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar Giro global"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+            <div className="sheet-scroll">
+              <GlobalTransferFlow
+                key={route.flow}
+                flow={route.flow}
+                displayCurrency={displayCurrency}
+                availableBalanceUsdtCents={availableBalanceUsdtCents}
+                onBackToHub={() =>
+                  onNavigate({ view: 'hub', hubId: 'giro_global', fromCatalog: route.fromCatalog })
+                }
+                onComplete={onGlobalTransferComplete}
+              />
+            </div>
+          </>
+        )}
+
         {route.view === 'hub' && hub && (
           <>
             <header className="sheet-header">
               <div className="row" style={{ gap: 10, minWidth: 0 }}>
-                {route.fromCatalog && (
+                {(route.fromCatalog || hub.id === 'giro_global') && (
                   <button
                     type="button"
                     className="sheet-icon-btn"
-                    onClick={() => onNavigate({ view: 'catalog' })}
-                    aria-label="Volver a todos los atajos"
+                    onClick={() =>
+                      route.fromCatalog
+                        ? onNavigate({ view: 'catalog' })
+                        : requestClose()
+                    }
+                    aria-label={route.fromCatalog ? 'Volver a todos los atajos' : 'Volver al inicio'}
                   >
                     <Icon name="back" size={20} />
                   </button>
@@ -743,6 +793,7 @@ export function ShortcutsSheet({
               <div className="stack" style={{ gap: 8 }} role="group" aria-label={`Opciones agrupadas en ${hub.title}`}>
                 {hub.options.map((opt) => {
                   const isDirectDrilldown =
+                    hub.id === 'giro_global' ||
                     hub.id === 'modo_viajero' ||
                     hub.id === 'retirar_plataformas' ||
                     hub.id === 'recargar_fondos' ||
@@ -761,6 +812,24 @@ export function ShortcutsSheet({
                       aria-pressed={isDirectDrilldown ? undefined : isSelected}
                       onClick={() => {
                         if (isDirectDrilldown) {
+                          if (hub.id === 'giro_global') {
+                            const transferFlow =
+                              opt.id === 'sepa_eur'
+                                ? 'sepa'
+                                : opt.id === 'bolivares'
+                                  ? 'bolivares'
+                                  : opt.id === 'latam_50'
+                                    ? 'latam'
+                                    : null;
+                            if (transferFlow) {
+                              onNavigate({
+                                view: 'global_transfer',
+                                flow: transferFlow,
+                                fromCatalog: route.fromCatalog,
+                              });
+                              return;
+                            }
+                          }
                           if (hub.id === 'modo_viajero') {
                             if (opt.id === 'esim_global') {
                               onNavigate({
@@ -879,6 +948,7 @@ export function ShortcutsSheet({
                 hub.id !== 'recargar_home' &&
                 hub.id !== 'belopay' &&
                 hub.id !== 'modo_viajero' &&
+                hub.id !== 'giro_global' &&
                 activeOption && (
                 <div className="hub-footer-actions">
                   {emergencyPaused && hub.protectsOnCall ? (
@@ -930,6 +1000,19 @@ export function ShortcutsSheet({
                       Ver los 12 atajos organizados →
                     </button>
                   )}
+                </div>
+              )}
+
+              {hub.id === 'giro_global' && !route.fromCatalog && (
+                <div className="row" style={{ justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    className="link small"
+                    style={{ padding: '4px 8px' }}
+                    onClick={() => onNavigate({ view: 'catalog' })}
+                  >
+                    Ver los 12 atajos organizados →
+                  </button>
                 </div>
               )}
                 </>

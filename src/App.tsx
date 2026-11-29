@@ -17,6 +17,10 @@ import {
   getTravelerAccountBalanceDebitCents,
   readTravelerDemoState,
 } from './domain/travelerDemo';
+import {
+  getGlobalTransferAccountDebitCents,
+  readGlobalTransferState,
+} from './domain/globalTransferDemo';
 import { BottomNav, type Tab } from './ui/BottomNav';
 import { CallSimulationOverlay } from './ui/call/CallSimulationOverlay';
 import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
@@ -80,8 +84,11 @@ export default function App() {
       const travelerDebit = getTravelerAccountBalanceDebitCents(
         readTravelerDemoState(window.localStorage),
       );
+      const globalTransferDebit = getGlobalTransferAccountDebitCents(
+        readGlobalTransferState(window.localStorage),
+      );
       setAvailableBalanceUsdtCents(
-        Math.max(0, balanceUsdtCents - debitCents - travelerDebit),
+        Math.max(0, balanceUsdtCents - debitCents - travelerDebit - globalTransferDebit),
       );
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'No se pudo actualizar el saldo disponible.');
@@ -89,6 +96,15 @@ export default function App() {
   }, [balanceUsdtCents]);
 
   const handleTravelerPurchaseComplete = useCallback(() => {
+    try {
+      const cryptoState = readCryptoTransferState(window.localStorage);
+      updateAvailableBalanceFromDebit(getCryptoAccountBalanceDebitCents(cryptoState));
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'No se pudo actualizar el saldo disponible.');
+    }
+  }, [updateAvailableBalanceFromDebit]);
+
+  const handleGlobalTransferComplete = useCallback(() => {
     try {
       const cryptoState = readCryptoTransferState(window.localStorage);
       updateAvailableBalanceFromDebit(getCryptoAccountBalanceDebitCents(cryptoState));
@@ -116,12 +132,14 @@ export default function App() {
     try {
       const state = readCryptoTransferState(window.localStorage);
       const travelerState = readTravelerDemoState(window.localStorage);
+      const globalTransferState = readGlobalTransferState(window.localStorage);
       setAvailableBalanceUsdtCents(
         Math.max(
           0,
           balanceUsdtCents -
             getCryptoAccountBalanceDebitCents(state) -
-            getTravelerAccountBalanceDebitCents(travelerState),
+            getTravelerAccountBalanceDebitCents(travelerState) -
+            getGlobalTransferAccountDebitCents(globalTransferState),
         ),
       );
     } catch (error) {
@@ -401,6 +419,7 @@ export default function App() {
           onPullFunds={handlePullFunds}
           onCreditFunds={handleCreditFunds}
           onTravelerPurchaseComplete={handleTravelerPurchaseComplete}
+          onGlobalTransferComplete={handleGlobalTransferComplete}
           onRecordClientCharge={handleRecordClientCharge}
           onResetExternalBalance={handleResetExternalBalance}
           onToggleCall={toggleCall}
