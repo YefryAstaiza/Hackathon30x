@@ -163,7 +163,17 @@ Aún no se ha definido una licencia para este repositorio. Hasta entonces, todos
 
 ## Contacto
 
-Equipo Belo Claro, desarrollado para el reto "Plata sin fronteras".
+<div align="center">
+  <img src="docs/equipo.jpeg" alt="Equipo INNOVATECH Colombia: Ana Tulande, Laura Cuellar y Yefry Astaiza" width="100%">
+</div>
+
+**Equipo INNOVATECH Colombia**, desarrollado en el 30X Hackathon para el reto "Plata sin fronteras".
+
+| Integrante | GitHub |
+|---|---|
+| Ana Tulande | [@Anamatu11](https://github.com/Anamatu11) |
+| Laura Cuellar | [@Laucue](https://github.com/Laucue) |
+| Yefry Astaiza | [@YefryAstaiza](https://github.com/YefryAstaiza) |
 
 Repositorio del proyecto: <https://github.com/YefryAstaiza/Hackathon30x>
 
