@@ -803,6 +803,246 @@ input, textarea, select { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 8px;
 }
+.latam-payment-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.latam-demo-disclaimer {
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #e8defc;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+}
+.latam-demo-options {
+  align-self: flex-start;
+  color: #6c2bd9;
+  font-size: 12px;
+}
+.latam-demo-options summary {
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+}
+.latam-demo-options summary::-webkit-details-marker { display: none; }
+.latam-demo-options summary::before { content: '▸'; display: inline-block; margin-right: 6px; }
+.latam-demo-options[open] summary::before { content: '▾'; }
+.latam-demo-options-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+}
+.latam-demo-options-panel label { font-weight: 600; }
+.latam-demo-options-panel > span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.latam-demo-scenario-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  text-align: left;
+}
+.latam-demo-scenario-trigger > span { min-width: 0; overflow-wrap: anywhere; }
+.latam-demo-scenario-trigger svg { flex: 0 0 auto; }
+.latam-demo-scenario-options {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  max-height: 144px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+}
+.latam-demo-scenario-options[hidden] { display: none; }
+.latam-demo-scenario-option {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+}
+.latam-demo-scenario-option:hover,
+.latam-demo-scenario-option:focus-visible { background: var(--violet-soft); }
+.latam-demo-scenario-option[aria-pressed="true"] { color: var(--violet-strong); font-weight: 650; }
+.latam-demo-scenario-option:disabled { opacity: 0.6; cursor: not-allowed; }
+.latam-demo-reset {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--violet);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.latam-demo-reset:disabled { opacity: 0.6; cursor: not-allowed; }
+.latam-step-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.latam-step-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 600;
+}
+.latam-payment-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.latam-payment-step h2,
+.latam-payment-state h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.latam-payment-methods { gap: 8px; }
+.latam-payment-methods .hub-option-card:disabled { opacity: 0.58; cursor: not-allowed; }
+.latam-flow-actions {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  padding: 10px 0 2px;
+  background: linear-gradient(180deg, rgba(247, 246, 251, 0), #f7f6fb 20%);
+}
+.latam-flow-actions .btn { width: 100%; }
+.latam-demo-qr {
+  display: block;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  padding: 4px;
+  border: 1px solid #e4e0ed;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.latam-qr-list { display: grid; gap: 8px; }
+.latam-qr-example {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 3px 10px rgba(108, 43, 217, 0.05);
+}
+.latam-qr-example > span { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.latam-qr-example strong { font-size: 13px; }
+.latam-qr-example small { color: var(--muted); font-size: 11px; line-height: 1.3; }
+.latam-qr-example > svg:last-child { flex: 0 0 auto; color: var(--violet); }
+.latam-merchant-card,
+.latam-pending-notice,
+.latam-scan-notice {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.latam-merchant-card > span { color: var(--muted); }
+.latam-scan-notice { border-color: #b7ead3; background: #f0fbf6; color: #176345; }
+.latam-pending-notice { border-color: #f5d89d; background: #fffbeb; }
+.latam-pending-notice > span { color: #6b5b36; }
+.latam-flow-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.latam-review-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+}
+.latam-review-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f0edf5;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.latam-review-list > div:last-child { border-bottom: 0; }
+.latam-review-list dt { color: var(--muted); }
+.latam-review-list dd { margin: 0; color: var(--ink); font-weight: 650; text-align: right; }
+.latam-review-list .latam-review-total { color: var(--violet); font-size: 13px; font-weight: 700; }
+.latam-review-total dt,
+.latam-review-total dd { color: var(--violet); font-weight: 700; }
+.latam-payment-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 4px;
+  text-align: center;
+}
+.latam-payment-state > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.latam-payment-state .latam-review-list { width: 100%; text-align: left; }
+.latam-payment-state > .btn { width: 100%; }
+.latam-receipt-check {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f8ef;
+  color: #16834b;
+}
+.latam-result-actions { display: grid; width: 100%; gap: 8px; }
+@media (max-width: 380px) {
+  .latam-demo-qr { width: 64px; height: 64px; flex-basis: 64px; }
+  .latam-qr-example { gap: 8px; padding: 8px; }
+  .latam-review-list > div { gap: 8px; font-size: 11.5px; }
+}
 .escudo-status-card {
   background: #ffffff;
   border: 1.5px solid #d9c9fb;

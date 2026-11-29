@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { PaymentLinkPayload } from '../../domain/paymentLink';
 import { Icon } from '../Icon';
 import { PaymentLinkForm } from '../paymentLink/PaymentLinkForm';
+import { LatamPaymentFlow } from './LatamPaymentFlow';
 import {
   BASE_BALANCE_USDT_CENTS,
   DISPLAY_CURRENCIES,
@@ -70,7 +71,9 @@ export function ShortcutsSheet({
   useEffect(() => {
     if (route.view === 'hub') {
       const firstOption = HUB_DEFINITIONS[route.hubId].options[0];
-      setSelectedOptionId(firstOption ? firstOption.id : null);
+      setSelectedOptionId(
+        route.hubId === 'pagar_latam' ? null : firstOption ? firstOption.id : null,
+      );
       sheetRef.current?.scrollTo?.({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [route]);
@@ -129,7 +132,9 @@ export function ShortcutsSheet({
   }
 
   const hub = route.view === 'hub' ? HUB_DEFINITIONS[route.hubId] : null;
-  const activeOption = hub?.options.find((o) => o.id === selectedOptionId) ?? hub?.options[0];
+  const activeOption =
+    hub?.options.find((o) => o.id === selectedOptionId) ??
+    (hub?.id === 'pagar_latam' ? undefined : hub?.options[0]);
 
   return (
     <div
@@ -351,6 +356,10 @@ export function ShortcutsSheet({
             </header>
 
             <div className="sheet-scroll stack" style={{ gap: 12 }}>
+              {hub.id === 'pagar_latam' ? (
+                <LatamPaymentFlow options={hub.options} onClose={requestClose} />
+              ) : (
+                <>
               <p className="hub-description">{hub.description}</p>
 
               {hub.id === 'escudo_vivo' && (
@@ -527,6 +536,8 @@ export function ShortcutsSheet({
                     </button>
                   )}
                 </div>
+              )}
+                </>
               )}
             </div>
           </>
