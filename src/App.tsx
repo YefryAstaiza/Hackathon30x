@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SyntheticExtractor } from './adapters/syntheticExtractor';
+import {
+  buildPaymentLinkUrl,
+  parsePaymentLinkSearch,
+  type PaymentLinkPayload,
+} from './domain/paymentLink';
 import { BottomNav, type Tab } from './ui/BottomNav';
 import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
+import { ClientCheckoutScreen } from './ui/paymentLink/ClientCheckoutScreen';
+import { AgentChat } from './ui/screens/AgentChat';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
 import { PlanCollection } from './ui/screens/PlanCollection';
-import { AgentChat } from './ui/screens/AgentChat';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
 
@@ -14,12 +20,30 @@ type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente' | 'plan';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
+  const [urlCheckout, setUrlCheckout] = useState<{
+    payload: PaymentLinkPayload;
+    openedInline: boolean;
+  } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const parsed = parsePaymentLinkSearch(window.location.search);
+    return parsed ? { payload: parsed, openedInline: false } : null;
+  });
+
   const [screen, setScreen] = useState<Screen>('inicio');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [callActive, setCallActive] = useState(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parsePaymentLinkSearch(window.location.search);
+      setUrlCheckout(parsed ? { payload: parsed, openedInline: false } : null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -48,6 +72,18 @@ export default function App() {
     setScreen('plan');
   }, []);
 
+  const openClientCheckoutInline = useCallback((payload: PaymentLinkPayload) => {
+    setSheetRoute(null);
+    const url = buildPaymentLinkUrl(`${window.location.origin}${window.location.pathname}`, payload);
+    window.history.pushState({}, '', url);
+    setUrlCheckout({ payload, openedInline: true });
+  }, []);
+
+  const exitClientCheckout = useCallback(() => {
+    window.history.pushState({}, '', window.location.pathname);
+    setUrlCheckout(null);
+  }, []);
+
   const toggleEmergencyPause = useCallback(() => {
     setEmergencyPaused((prev) => {
       const next = !prev;
@@ -59,6 +95,19 @@ export default function App() {
       return next;
     });
   }, []);
+
+  if (urlCheckout) {
+    return (
+      <div className="phone">
+        <main className="screen">
+          <ClientCheckoutScreen
+            payload={urlCheckout.payload}
+            onBackToApp={urlCheckout.openedInline ? exitClientCheckout : undefined}
+          />
+        </main>
+      </div>
+    );
+  }
 
   const showNav = screen === 'inicio';
   const isSheetOpen = sheetRoute !== null;
@@ -124,6 +173,7 @@ export default function App() {
           onNavigate={setSheetRoute}
           onClose={closeSheet}
           onStartExpediente={startExpediente}
+          onOpenClientCheckout={openClientCheckoutInline}
           onSelectHubOption={(msg) => setToast(`Seleccionado: ${msg}`)}
         />
       )}

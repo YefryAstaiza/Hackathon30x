@@ -124,7 +124,7 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       },
       {
         id: 'sec-belopay',
-        label: 'belopay',
+        label: 'Cobrar a clientes',
         icon: 'store',
         action: { type: 'hub', hubId: 'belopay' },
       },
@@ -297,7 +297,7 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
   },
   belopay: {
     id: 'belopay',
-    title: 'belopay',
+    title: 'Cobrar a clientes',
     icon: 'store',
     consolidatedBadge: 'Cobros comerciales unificados',
     description: 'Cobra a tus clientes por link o QR en pesos, reales o cripto.',
@@ -320,7 +320,7 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
         id: 'receipts_log',
         title: 'Comprobantes y conciliación',
         subtitle: 'Descarga el detalle de tus ventas listo para contabilidad.',
-        meta: 'Historial belopay',
+        meta: 'Historial de cobros',
         icon: 'receipt',
       },
     ],

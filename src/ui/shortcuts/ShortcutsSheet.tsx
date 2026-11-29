@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { PaymentLinkPayload } from '../../domain/paymentLink';
 import { Icon } from '../Icon';
+import { PaymentLinkForm } from '../paymentLink/PaymentLinkForm';
 import {
   BASE_BALANCE_USDT_CENTS,
   DISPLAY_CURRENCIES,
@@ -14,6 +16,7 @@ import {
 export type SheetRoute =
   | { view: 'catalog' }
   | { view: 'currency' }
+  | { view: 'payment_link'; fromHub?: HubId; fromCatalog?: boolean }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
@@ -27,6 +30,7 @@ interface ShortcutsSheetProps {
   onNavigate: (route: SheetRoute) => void;
   onClose: () => void;
   onStartExpediente: () => void;
+  onOpenClientCheckout: (payload: PaymentLinkPayload) => void;
   onSelectHubOption: (message: string) => void;
 }
 
@@ -43,6 +47,7 @@ export function ShortcutsSheet({
   onNavigate,
   onClose,
   onStartExpediente,
+  onOpenClientCheckout,
   onSelectHubOption,
 }: ShortcutsSheetProps) {
   const titleId = useId();
@@ -99,7 +104,9 @@ export function ShortcutsSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (route.view === 'hub' && route.fromCatalog) {
+      if (route.view === 'payment_link' && route.fromHub) {
+        onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: Boolean(route.fromCatalog) });
+      } else if (route.view === 'hub' && route.fromCatalog) {
         onNavigate({ view: 'catalog' });
       } else {
         requestClose();
@@ -255,6 +262,54 @@ export function ShortcutsSheet({
                   })}
                 </section>
               ))}
+            </div>
+          </>
+        )}
+
+        {route.view === 'payment_link' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10 }}>
+                {route.fromHub && (
+                  <button
+                    type="button"
+                    className="sheet-icon-btn"
+                    onClick={() =>
+                      onNavigate({
+                        view: 'hub',
+                        hubId: route.fromHub!,
+                        fromCatalog: Boolean(route.fromCatalog),
+                      })
+                    }
+                    aria-label="Volver al selector anterior"
+                  >
+                    <Icon name="back" size={20} />
+                  </button>
+                )}
+                <span className="hub-header-icon">
+                  <Icon name="link" size={24} stroke={2} />
+                </span>
+                <div>
+                  <h1 id={titleId} className="sheet-title">Cobrar con Link</h1>
+                  <span className="hub-consolidated-tag">Un solo link para cualquier país</span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar generador de link"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+
+            <div className="sheet-scroll">
+              <PaymentLinkForm
+                initialDisplayCurrency={displayCurrency}
+                onOpenClientPreview={(payload) => onOpenClientCheckout(payload)}
+              />
             </div>
           </>
         )}
@@ -445,6 +500,14 @@ export function ShortcutsSheet({
                       type="button"
                       className="btn btn-primary"
                       onClick={() => {
+                        if (hub.id === 'belopay' && activeOption.id === 'payment_link') {
+                          onNavigate({
+                            view: 'payment_link',
+                            fromHub: hub.id,
+                            fromCatalog: route.fromCatalog,
+                          });
+                          return;
+                        }
                         onSelectHubOption(`${hub.title} → ${activeOption.title}`);
                         requestClose();
                       }}

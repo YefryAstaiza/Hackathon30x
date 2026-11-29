@@ -122,15 +122,6 @@ export function Home({
         </div>
       </section>
 
-      <button type="button" className="card row list-btn" onClick={() => onOpenHub('retirar_plataformas')}>
-        <div className="doc-kind"><Icon name="link" /></div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600 }}>Fondos desde EE. UU.</div>
-          <div className="muted small">Comparte un link y recibe fondos al instante.</div>
-        </div>
-        <Icon name="chevron" />
-      </button>
-
       <button type="button" className="card row list-btn" onClick={onPlan}>
         <div className="doc-kind"><Icon name="trend" /></div>
         <div style={{ flex: 1 }}>
