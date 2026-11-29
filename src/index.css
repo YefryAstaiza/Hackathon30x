@@ -1043,6 +1043,290 @@ input, textarea, select { font: inherit; color: inherit; }
   .latam-qr-example { gap: 8px; padding: 8px; }
   .latam-review-list > div { gap: 8px; font-size: 11.5px; }
 }
+.crypto-transfer-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.crypto-transfer-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.crypto-transfer-step h2,
+.crypto-transfer-state h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.crypto-transfer-step-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.crypto-transfer-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 600;
+}
+.crypto-transfer-subtle {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.crypto-transfer-options .hub-option-card:disabled { opacity: 0.58; cursor: not-allowed; }
+.crypto-transfer-pending-notice,
+.crypto-transfer-recipient-confirmation,
+.crypto-transfer-invoice-amount {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.crypto-transfer-pending-notice { border-color: #f5d89d; background: #fffbeb; }
+.crypto-transfer-pending-notice > span,
+.crypto-transfer-recipient-confirmation > span,
+.crypto-transfer-invoice-amount > span { color: var(--muted); }
+.crypto-transfer-actions {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 2px;
+  background: linear-gradient(180deg, rgba(247, 246, 251, 0), #f7f6fb 20%);
+}
+.crypto-transfer-actions > .btn { width: 100%; }
+.crypto-transfer-receipt-actions {
+  position: static;
+  justify-items: center;
+  padding: 8px 0 0;
+  background: transparent;
+}
+.crypto-transfer-receipt-actions > .btn { width: 100%; max-width: 180px; }
+.crypto-transfer-review-actions {
+  position: static;
+  background: transparent;
+}
+.crypto-transfer-history-link {
+  justify-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--violet);
+  font-size: 12px;
+  font-weight: 650;
+}
+.crypto-transfer-choice-list,
+.crypto-transfer-network-list { gap: 8px; min-width: 0; }
+.crypto-transfer-choice,
+.crypto-transfer-network {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+}
+.crypto-transfer-choice { flex-direction: column; }
+.crypto-transfer-choice strong,
+.crypto-transfer-network strong { font-size: 13px; }
+.crypto-transfer-choice span,
+.crypto-transfer-network small {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.crypto-transfer-choice[aria-pressed="true"],
+.crypto-transfer-network[aria-pressed="true"] {
+  border-color: var(--violet);
+  background: #fcfaff;
+}
+.crypto-transfer-choice:disabled,
+.crypto-transfer-network:disabled { opacity: 0.55; cursor: not-allowed; }
+.crypto-transfer-network > span { display: grid; gap: 4px; min-width: 0; }
+.crypto-transfer-network > svg { flex: 0 0 auto; color: var(--violet); }
+.crypto-transfer-alias-row,
+.crypto-transfer-amount-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.crypto-transfer-alias-row .input,
+.crypto-transfer-amount-row .input { flex: 1 1 auto; min-width: 0; }
+.crypto-transfer-alias-row .btn,
+.crypto-transfer-amount-row .btn { flex: 0 0 auto; }
+.crypto-transfer-alias-row .input { flex: 1 1 0; width: 0; }
+.crypto-transfer-alias-row .btn { flex: 0 0 88px; width: auto; }
+.crypto-transfer-amount-row .input { flex: 1 1 0; width: 0; }
+.crypto-transfer-amount-row .btn { flex: 0 0 88px; width: auto; }
+.crypto-transfer-balance-details {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.crypto-transfer-balance-details strong { color: var(--ink); }
+.crypto-transfer-invoice-amount > strong { color: var(--violet-strong); font-size: 18px; }
+.crypto-transfer-review-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+}
+.crypto-transfer-review-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f0edf5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.crypto-transfer-review-list > div:last-child { border-bottom: 0; }
+.crypto-transfer-review-list dt { color: var(--muted); }
+.crypto-transfer-review-list dd {
+  max-width: 62%;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.crypto-transfer-review-total dt,
+.crypto-transfer-review-total dd { color: var(--violet-strong); font-weight: 750; }
+.crypto-transfer-network-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.crypto-transfer-network-confirmation input { margin-top: 2px; accent-color: var(--violet); }
+.crypto-transfer-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #f5d89d;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #6b5b36;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.crypto-transfer-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.crypto-transfer-hold-button {
+  position: relative;
+  width: 100%;
+  min-height: 54px;
+  overflow: hidden;
+  border: 1px solid var(--violet);
+  border-radius: 14px;
+  background: var(--violet);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: none;
+}
+.crypto-transfer-hold-button:disabled { opacity: 0.65; cursor: not-allowed; }
+.crypto-transfer-hold-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.crypto-transfer-hold-progress > span {
+  display: block;
+  height: 100%;
+  background: #ffffff;
+  transition: width 60ms linear;
+}
+.crypto-transfer-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 2px;
+  text-align: center;
+}
+.crypto-transfer-state > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.crypto-transfer-state-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.crypto-transfer-state .crypto-transfer-review-list { width: 100%; text-align: left; }
+.crypto-transfer-history-list { gap: 8px; }
+.crypto-transfer-history-item {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.crypto-transfer-history-item > span { color: var(--muted); }
+@media (max-width: 380px) {
+  .crypto-transfer-review-list > div { gap: 8px; font-size: 11.5px; }
+  .crypto-transfer-review-list dd { max-width: 58%; }
+  .crypto-transfer-alias-row { align-items: stretch; }
+  .crypto-transfer-alias-row .btn { padding-left: 10px; padding-right: 10px; }
+}
 .escudo-status-card {
   background: #ffffff;
   border: 1.5px solid #d9c9fb;

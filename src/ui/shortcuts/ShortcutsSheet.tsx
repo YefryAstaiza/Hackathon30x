@@ -3,8 +3,8 @@ import type { PaymentLinkPayload } from '../../domain/paymentLink';
 import { Icon } from '../Icon';
 import { PaymentLinkForm } from '../paymentLink/PaymentLinkForm';
 import { LatamPaymentFlow } from './LatamPaymentFlow';
+import { CryptoTransferFlow } from './CryptoTransferFlow';
 import {
-  BASE_BALANCE_USDT_CENTS,
   DISPLAY_CURRENCIES,
   type DisplayCurrencyId,
   formatDisplayAmount,
@@ -23,6 +23,8 @@ export type SheetRoute =
 interface ShortcutsSheetProps {
   route: SheetRoute;
   displayCurrency: DisplayCurrencyId;
+  availableBalanceUsdtCents: number;
+  onAccountBalanceDebitChange: (debitCents: number) => void;
   callActive: boolean;
   emergencyPaused: boolean;
   onSelectCurrency: (currency: DisplayCurrencyId) => void;
@@ -40,6 +42,8 @@ const INITIAL_PAYMENT_ORDER = ['USD₮', 'Pesos', 'BTC'];
 export function ShortcutsSheet({
   route,
   displayCurrency,
+  availableBalanceUsdtCents,
+  onAccountBalanceDebitChange,
   callActive,
   emergencyPaused,
   onSelectCurrency,
@@ -72,7 +76,11 @@ export function ShortcutsSheet({
     if (route.view === 'hub') {
       const firstOption = HUB_DEFINITIONS[route.hubId].options[0];
       setSelectedOptionId(
-        route.hubId === 'pagar_latam' ? null : firstOption ? firstOption.id : null,
+        route.hubId === 'pagar_latam' || route.hubId === 'enviar_cripto'
+          ? null
+          : firstOption
+            ? firstOption.id
+            : null,
       );
       sheetRef.current?.scrollTo?.({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
@@ -134,7 +142,7 @@ export function ShortcutsSheet({
   const hub = route.view === 'hub' ? HUB_DEFINITIONS[route.hubId] : null;
   const activeOption =
     hub?.options.find((o) => o.id === selectedOptionId) ??
-    (hub?.id === 'pagar_latam' ? undefined : hub?.options[0]);
+    (hub?.id === 'pagar_latam' || hub?.id === 'enviar_cripto' ? undefined : hub?.options[0]);
 
   return (
     <div
@@ -219,7 +227,7 @@ export function ShortcutsSheet({
               <div className="notice notice-violet" style={{ padding: '10px 12px' }}>
                 <Icon name="shieldCheck" size={18} stroke={2} />
                 <span>
-                  Solo cambia en qué moneda lees tu saldo total (<strong>1.728,00 USD₮</strong>). Tus fondos reales no se convierten ni tienen costo.
+                  Solo cambia la moneda en la que ves tu saldo disponible.
                 </span>
               </div>
 
@@ -233,7 +241,7 @@ export function ShortcutsSheet({
                   <h2 className="shortcut-block-title" style={{ padding: '0 2px' }}>{grp.label}</h2>
                   {DISPLAY_CURRENCIES.filter((c) => c.group === grp.key).map((c) => {
                     const isSelected = c.id === displayCurrency;
-                    const preview = formatDisplayAmount(BASE_BALANCE_USDT_CENTS, c.ratePerUsdt);
+                    const preview = formatDisplayAmount(availableBalanceUsdtCents, c.ratePerUsdt);
                     return (
                       <button
                         key={c.id}
@@ -358,6 +366,13 @@ export function ShortcutsSheet({
             <div className="sheet-scroll stack" style={{ gap: 12 }}>
               {hub.id === 'pagar_latam' ? (
                 <LatamPaymentFlow options={hub.options} onClose={requestClose} />
+              ) : hub.id === 'enviar_cripto' ? (
+                <CryptoTransferFlow
+                  options={hub.options}
+                  onClose={requestClose}
+                  availableBalanceUsdtCents={availableBalanceUsdtCents}
+                  onAccountBalanceDebitChange={onAccountBalanceDebitChange}
+                />
               ) : (
                 <>
               <p className="hub-description">{hub.description}</p>

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../Icon';
 import {
-  BASE_BALANCE_USDT_CENTS,
   type DisplayCurrencyId,
   formatDisplayAmount,
   getDisplayCurrency,
@@ -12,6 +11,7 @@ import {
 
 interface HomeProps {
   displayCurrency: DisplayCurrencyId;
+  availableBalanceUsdtCents: number;
   emergencyPaused: boolean;
   onOpenCurrencySelector: () => void;
   onStartCase: () => void;
@@ -24,6 +24,7 @@ interface HomeProps {
 
 export function Home({
   displayCurrency,
+  availableBalanceUsdtCents,
   emergencyPaused,
   onOpenCurrencySelector,
   onStartCase,
@@ -36,7 +37,8 @@ export function Home({
   const [hidden, setHidden] = useState(false);
 
   const currency = getDisplayCurrency(displayCurrency);
-  const formattedBalance = formatDisplayAmount(BASE_BALANCE_USDT_CENTS, currency.ratePerUsdt);
+  const formattedBalance = formatDisplayAmount(availableBalanceUsdtCents, currency.ratePerUsdt);
+  const formattedUsdtBalance = formatDisplayAmount(availableBalanceUsdtCents, 1);
   const isCompactAmount = !hidden && formattedBalance.length >= 11;
 
   function handleShortcut(action: ShortcutAction) {
@@ -104,7 +106,7 @@ export function Home({
           </div>
           {!hidden && displayCurrency !== 'usdt' && (
             <span className="tiny muted">
-              Equivalente aprox. de 1.728,00 USD₮ · Sin convertir tus fondos
+              Equivalente aprox. de {formattedUsdtBalance} USD₮ · Saldo de referencia
             </span>
           )}
         </div>

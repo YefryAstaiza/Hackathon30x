@@ -5,6 +5,10 @@ import {
   parsePaymentLinkSearch,
   type PaymentLinkPayload,
 } from './domain/paymentLink';
+import {
+  getCryptoAccountBalanceDebitCents,
+  readCryptoTransferState,
+} from './domain/cryptoTransferDemo';
 import { BottomNav, type Tab } from './ui/BottomNav';
 import { CallSimulationOverlay } from './ui/call/CallSimulationOverlay';
 import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
@@ -19,7 +23,11 @@ import { Notifications } from './ui/screens/Notifications';
 import { LoginFlow } from './ui/screens/LoginFlow';
 import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
-import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
+import {
+  BASE_BALANCE_USDT_CENTS,
+  type DisplayCurrencyId,
+  type HubId,
+} from './ui/shortcuts/shortcutsData';
 
 type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
 type CallPhase = 'off' | 'incoming' | 'active';
@@ -44,12 +52,17 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('login');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
+  const [availableBalanceUsdtCents, setAvailableBalanceUsdtCents] = useState(BASE_BALANCE_USDT_CENTS);
   const [callPhase, setCallPhase] = useState<CallPhase>('off');
   const [signalNotice, setSignalNotice] = useState<string | null>(null);
   const incomingRingtone = useRef<IncomingRingtone | null>(null);
   const vibrationActive = useRef(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const updateAvailableBalanceFromDebit = useCallback((debitCents: number) => {
+    setAvailableBalanceUsdtCents(Math.max(0, BASE_BALANCE_USDT_CENTS - debitCents));
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -65,6 +78,17 @@ export default function App() {
     const id = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(id);
   }, [toast]);
+
+  useEffect(() => {
+    try {
+      const state = readCryptoTransferState(window.localStorage);
+      setAvailableBalanceUsdtCents(
+        Math.max(0, BASE_BALANCE_USDT_CENTS - getCryptoAccountBalanceDebitCents(state)),
+      );
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'No se pudo actualizar el saldo disponible de ejemplo.');
+    }
+  }, []);
 
   const stopIncomingSignals = useCallback(() => {
     const ringtone = incomingRingtone.current;
@@ -243,6 +267,7 @@ export default function App() {
         {screen === 'inicio' && (
           <Home
             displayCurrency={displayCurrency}
+            availableBalanceUsdtCents={availableBalanceUsdtCents}
             emergencyPaused={emergencyPaused}
             onOpenCurrencySelector={() => setSheetRoute({ view: 'currency' })}
             onStartCase={startExpediente}
@@ -290,6 +315,8 @@ export default function App() {
         <ShortcutsSheet
           route={sheetRoute}
           displayCurrency={displayCurrency}
+          availableBalanceUsdtCents={availableBalanceUsdtCents}
+          onAccountBalanceDebitChange={updateAvailableBalanceFromDebit}
           callActive={callActive}
           emergencyPaused={emergencyPaused}
           onSelectCurrency={setDisplayCurrency}
