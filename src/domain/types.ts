@@ -40,6 +40,10 @@ export interface CaseDocument {
   /** Original text (rawSnippet). */
   text: string;
   fields: ExtractedField[];
+  /** Optional local file attached in-memory during session. */
+  attachment?: File;
+  /** Object URL for previewing/downloading the local file. */
+  attachmentUrl?: string;
   /** For receipts paid through a platform: the platform that sent the money. */
   intermediary?: string;
   rail?: Rail;

@@ -4,10 +4,10 @@ import { CLARIFICATIONS, type ClarificationId, FIELD_LABELS, isStop, OPTIONS_BY_
 import { RULES_CHECKED_ON } from '../../domain/rails';
 import { buildSupportNote } from '../../domain/supportCase';
 import type { BackingRow, BackingStatus, CaseDocument, FieldKey } from '../../domain/types';
+import { Icon } from '../Icon';
 import { Collapsible } from './Collapsible';
 
 const CHECKED_ON = RULES_CHECKED_ON.split('-').reverse().join('/');
-const STATUS_ICON: Record<BackingStatus, string> = { coincide: '🟢', revisar: '🟡', sin_respaldo: '⚪' };
 
 interface Props {
   docs: CaseDocument[];
@@ -34,10 +34,17 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
         <div className="stack" style={{ gap: 6 }}>
           <div className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
             <div className="muted small">{FIELD_LABELS[row.field]}</div>
-            <span className={`status-pill st-${row.status}`}>{STATUS_ICON[row.status]} {STATUS_LABELS[row.status]}</span>
+            <span className={`status-pill st-${row.status}`}>
+              <span className={`status-dot dot-${row.status}`} aria-hidden="true" />
+              {STATUS_LABELS[row.status]}
+            </span>
           </div>
-          <div style={{ fontWeight: 700, fontSize: 16, overflowWrap: 'anywhere' }}>{row.reference}</div>
-          {hasWarning && <span className="badge" style={{ background: 'var(--alert-bg)', color: 'var(--alert-ink)', alignSelf: 'flex-start' }}>🚨 Alerta: toca para ver</span>}
+          <div style={{ fontWeight: 700, fontSize: 15.5, overflowWrap: 'anywhere' }}>{row.reference}</div>
+          {hasWarning && (
+            <span className="badge" style={{ background: 'var(--alert-bg)', color: 'var(--alert-ink)', alignSelf: 'flex-start' }}>
+              <Icon name="alert" size={12} stroke={2.2} /> Alerta: toca para revisar
+            </span>
+          )}
         </div>
       }
     >
@@ -57,7 +64,12 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
       <div>
         {row.evidence.map((e) => (
           <div key={e.docId} className="evidence">
-            <span aria-hidden="true">{e.matches ? '✅' : '⚠️'}</span>
+            <span
+              style={{ color: e.matches ? 'var(--ok-ink)' : 'var(--review-ink)', display: 'grid', marginTop: 1 }}
+              aria-hidden="true"
+            >
+              <Icon name={e.matches ? 'check' : 'alert'} size={15} stroke={2.2} />
+            </span>
             <span><strong>{e.docTitle}:</strong> {e.value}</span>
           </div>
         ))}
@@ -69,24 +81,38 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
 
       {row.feeMatch && (
         <div className="rule-box">
-          <strong>⚡ Regla determinista de belo:</strong> la diferencia de {row.feeMatch.fee} coincide exactamente con la comisión publicada.
-          <div className="tiny" style={{ marginTop: 4 }}>Fuente: {row.feeMatch.source} (consultada el {CHECKED_ON}). Las tarifas pueden cambiar.</div>
+          <div className="row" style={{ gap: 6, alignItems: 'flex-start' }}>
+            <Icon name="zap" size={16} stroke={2} />
+            <div>
+              <strong>Regla determinista de belo:</strong> la diferencia de {row.feeMatch.fee} coincide exactamente con la comisión publicada.
+              <div className="tiny" style={{ marginTop: 4 }}>Fuente: {row.feeMatch.source} (consultada el {CHECKED_ON}). Las tarifas pueden cambiar.</div>
+            </div>
+          </div>
         </div>
       )}
 
       {row.relatedConcept && (
-        <div className="rule-box">🧠 La IA (simulada) relacionó el servicio de los 3 archivos con: <strong>{row.relatedConcept}</strong>.</div>
+        <div className="rule-box row" style={{ gap: 8, alignItems: 'flex-start' }}>
+          <Icon name="sparkles" size={16} stroke={2} />
+          <span>La IA (simulada) relacionó el servicio de los 3 archivos con: <strong>{row.relatedConcept}</strong>.</span>
+        </div>
       )}
 
       {alerts.map((a) => (
         <div key={a.kind} className={a.tone === 'warning' ? 'alert-box' : 'info-box'} role={a.tone === 'warning' ? 'alert' : 'note'}>
-          <strong>{a.tone === 'warning' ? '🚨 ' : 'ℹ️ '}{a.title}</strong>
+          <div className="row" style={{ gap: 6 }}>
+            <Icon name={a.tone === 'warning' ? 'alert' : 'info'} size={16} stroke={2} />
+            <strong>{a.title}</strong>
+          </div>
           <p style={{ margin: '4px 0 0' }}>{a.text}</p>
           {a.source && <p className="tiny" style={{ margin: '6px 0 0' }}>Fuente: {a.source} (consultada el {CHECKED_ON}).</p>}
         </div>
       ))}
 
-      <button className="btn-outline" onClick={onCompare}>🔗 Ver fragmento original en los 3 archivos</button>
+      <button type="button" className="btn-outline row" style={{ justifyContent: 'center', gap: 6 }} onClick={onCompare}>
+        <Icon name="link" size={15} stroke={2} />
+        <span>Ver fragmento original en los 3 archivos</span>
+      </button>
 
       {row.status !== 'coincide' && (
         <div className="stack" style={{ gap: 6 }}>
@@ -94,6 +120,7 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
           {OPTIONS_BY_FIELD[row.field].map((id) => (
             <button
               key={id}
+              type="button"
               className={`option ${isStop(id) ? 'stop' : ''}`}
               aria-pressed={chosen === id}
               onClick={() => onClarify(chosen === id ? undefined : id)}
@@ -103,7 +130,11 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
           ))}
           {chosen && isStop(chosen) && (
             <div className="alert-box" role="alert">
-              <strong>🛑 Detente.</strong> No muevas, devuelvas ni reenvíes ese dinero. Escribe a soporte de belo desde la app y reporta el remitente.
+              <div className="row" style={{ gap: 6, marginBottom: 4 }}>
+                <Icon name="lock" size={16} stroke={2} />
+                <strong>Detente por prevención.</strong>
+              </div>
+              No muevas, devuelvas ni reenvíes ese dinero. Escribe a soporte de belo desde la app y reporta el remitente.
             </div>
           )}
         </div>
@@ -128,13 +159,22 @@ export function MapView({ docs, rows, alerts, clarifications, onClarify, onCompa
 
   return (
     <div className="stack">
-      <div className="split-chips" aria-label="Quién hace qué">
-        <div className="split-chip">🧠 <strong>IA semántica</strong> (simulada en el prototipo): une conceptos escritos distinto (cuenta de cobro ↔ factura / invoice).</div>
-        <div className="split-chip">⚙️ <strong>Código determinista</strong>: compara montos, fechas y reglas de los rieles de belo con exactitud.</div>
-        <div className="split-chip">👤 <strong>Persona en control</strong>: ve siempre el fragmento original y explica diferencias con 1 clic.</div>
+      <div className="split-chips no-print" aria-label="Quién hace qué">
+        <div className="split-chip">
+          <Icon name="sparkles" size={15} stroke={2} />
+          <span><strong>IA semántica</strong> (simulada): une conceptos escritos distinto (cuenta de cobro ↔ invoice).</span>
+        </div>
+        <div className="split-chip">
+          <Icon name="zap" size={15} stroke={2} />
+          <span><strong>Código determinista</strong>: compara montos, fechas y reglas publicadas por belo.</span>
+        </div>
+        <div className="split-chip">
+          <Icon name="shieldCheck" size={15} stroke={2} />
+          <span><strong>Persona en control</strong>: revisa el fragmento original y aclara diferencias en 1 clic.</span>
+        </div>
       </div>
 
-      <div className="summary" aria-label="Resumen del mapa">
+      <div className="summary no-print" aria-label="Resumen del mapa">
         <div className="st-coincide"><strong>{count('coincide')}</strong>Coinciden</div>
         <div className="st-revisar"><strong>{count('revisar')}</strong>Por revisar</div>
         <div className="st-sin_respaldo"><strong>{count('sin_respaldo')}</strong>Sin respaldo</div>
@@ -152,17 +192,34 @@ export function MapView({ docs, rows, alerts, clarifications, onClarify, onCompa
       ))}
 
       <section className="card stack print-area" aria-labelledby="note-title">
-        <h2 id="note-title" style={{ margin: 0, fontSize: 17 }}>📝 Nota estructurada para Soporte de belo</h2>
+        <div className="row" style={{ gap: 8 }}>
+          <span className="doc-kind" style={{ width: 34, height: 34, borderRadius: 10 }}>
+            <Icon name="doc" size={18} stroke={2} />
+          </span>
+          <h2 id="note-title" style={{ margin: 0, fontSize: 16 }}>Nota estructurada para Soporte de belo</h2>
+        </div>
         <p className="small muted no-print" style={{ margin: 0 }}>Se actualiza con cada aclaración. Nada se envía automáticamente.</p>
         <pre className="note-text" aria-label="Nota para soporte">{note}</pre>
         <div className="row no-print" style={{ gap: 8 }}>
-          <button className="btn btn-primary" style={{ fontSize: 14 }} onClick={copy}>{copied === 'ok' ? '✅ Copiado' : '📋 Copiar resumen para el chat de belo'}</button>
+          <button type="button" className="btn btn-primary" style={{ fontSize: 14 }} onClick={copy}>
+            <Icon name={copied === 'ok' ? 'check' : 'copy'} size={17} stroke={2} />
+            <span>{copied === 'ok' ? 'Resumen copiado' : 'Copiar resumen para soporte'}</span>
+          </button>
         </div>
-        <button className="btn btn-ghost no-print" style={{ fontSize: 14 }} onClick={() => window.print()}>📄 Exportar PDF de respaldo</button>
-        {copied === 'error' && <p className="small no-print" role="alert" style={{ margin: 0, color: 'var(--alert-ink)' }}>No pudimos copiar automáticamente. Selecciona el texto y cópialo a mano.</p>}
+        <button type="button" className="btn btn-ghost no-print" style={{ fontSize: 14 }} onClick={() => window.print()}>
+          <Icon name="download" size={17} stroke={2} />
+          <span>Exportar PDF de respaldo</span>
+        </button>
+        {copied === 'error' && (
+          <p className="small no-print" role="alert" style={{ margin: 0, color: 'var(--alert-ink)' }}>
+            No pudimos copiar automáticamente. Selecciona el texto y cópialo a mano.
+          </p>
+        )}
       </section>
 
-      <div className="info-box">Este mapa no es una revisión de belo ni anticipa decisiones sobre tu cuenta. Solo muestra qué documento respalda cada dato.</div>
+      <div className="info-box no-print">
+        Este mapa no es una revisión de belo ni anticipa decisiones sobre tu cuenta. Solo muestra qué documento respalda cada dato.
+      </div>
     </div>
   );
 }
