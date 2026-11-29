@@ -3,6 +3,7 @@ import { Icon } from '../Icon';
 interface HelpCenterProps {
   onBack: () => void;
   onOutOfScope: (feature: string) => void;
+  onViewTutorial: () => void;
 }
 
 const FAQ = [
@@ -13,7 +14,7 @@ const FAQ = [
   '¿Cómo calculamos el rendimiento de tu plata?',
 ];
 
-export function HelpCenter({ onBack, onOutOfScope }: HelpCenterProps) {
+export function HelpCenter({ onBack, onOutOfScope, onViewTutorial }: HelpCenterProps) {
   return (
     <div className="help-center-screen">
       <header className="help-center-header">
@@ -33,6 +34,10 @@ export function HelpCenter({ onBack, onOutOfScope }: HelpCenterProps) {
           <Icon name="chevron" size={17} />
         </button>
       </section>
+
+      <button type="button" className="help-tutorial-button" onClick={onViewTutorial}>
+        Ver tutorial
+      </button>
 
       <section className="help-faq-section" aria-labelledby="help-faq-title">
         <h2 id="help-faq-title">Preguntas frecuentes</h2>

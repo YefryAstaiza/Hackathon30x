@@ -34,6 +34,7 @@ import { PlanCollection } from './ui/screens/PlanCollection';
 import { Profile } from './ui/screens/Profile';
 import { Notifications } from './ui/screens/Notifications';
 import { LoginFlow } from './ui/screens/LoginFlow';
+import { Onboarding } from './ui/screens/Onboarding';
 import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import {
@@ -44,8 +45,19 @@ import {
 } from './ui/shortcuts/shortcutsData';
 import { useShieldSync } from './ui/shield/shieldStore';
 
-type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan' | 'despues';
+type Screen = 'login' | 'welcome' | 'onboarding' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan' | 'despues';
 type CallPhase = 'off' | 'incoming' | 'active';
+
+const ONBOARDING_STORAGE_KEY = 'belo-onboarding-completed-v2';
+
+function readOnboardingCompleted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 interface IncomingRingtone {
   context: AudioContext;
@@ -65,6 +77,7 @@ export default function App() {
   });
 
   const [screen, setScreen] = useState<Screen>('login');
+  const [onboardingCompleted, setOnboardingCompleted] = useState(readOnboardingCompleted);
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
   const [balanceUsdtCents, setBalanceUsdtCents] = useState<number>(BASE_BALANCE_USDT_CENTS);
   const [externalBalances, setExternalBalances] = useState<{ payoneer: number; airtm: number }>({
@@ -258,6 +271,20 @@ export default function App() {
 
   const closeSheet = useCallback(() => setSheetRoute(null), []);
 
+  const finishOnboarding = useCallback(() => {
+    try {
+      window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+    } catch {
+      // Continue in memory if browser storage is unavailable.
+    }
+    setOnboardingCompleted(true);
+    setScreen('inicio');
+  }, []);
+
+  const handleSuccessfulLogin = useCallback(() => {
+    setScreen(onboardingCompleted ? 'inicio' : 'onboarding');
+  }, [onboardingCompleted]);
+
   const openHub = useCallback((hubId: HubId) => {
     setSheetRoute({ view: 'hub', hubId, fromCatalog: false });
   }, []);
@@ -360,10 +387,13 @@ export default function App() {
 
   return (
     <div className="phone">
-      <main className={`screen ${showNav ? 'with-nav' : ''}`} inert={isSheetOpen || callActive || undefined}>
+      <main
+        className={`screen ${showNav ? 'with-nav' : ''} ${screen === 'onboarding' ? 'onboarding-shell' : ''}`}
+        inert={isSheetOpen || callActive || undefined}
+      >
         {screen === 'login' && (
           <LoginFlow
-            onLogin={() => setScreen('inicio')}
+            onLogin={handleSuccessfulLogin}
             onBack={() => setScreen('welcome')}
             onForgotCode={() => outOfScope('Recuperar clave')}
           />
@@ -374,6 +404,7 @@ export default function App() {
             onCreateAccount={() => outOfScope('Crear cuenta')}
           />
         )}
+        {screen === 'onboarding' && <Onboarding onFinish={finishOnboarding} />}
         {screen === 'inicio' && (
           <Home
             displayCurrency={displayCurrency}
@@ -394,6 +425,7 @@ export default function App() {
           <HelpCenter
             onBack={() => setScreen('inicio')}
             onOutOfScope={outOfScope}
+            onViewTutorial={() => setScreen('onboarding')}
           />
         )}
         {screen === 'chat' && <AgentChat onBack={() => setScreen('inicio')} />}

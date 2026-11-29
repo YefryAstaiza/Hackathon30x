@@ -138,20 +138,6 @@ export function ShortcutsSheet({
   // Scroll back to the top when switching hub
   useEffect(() => {
     if (route.view === 'hub') {
-<<<<<<< HEAD
-      const firstOption = HUB_DEFINITIONS[route.hubId].options[0];
-      setSelectedOptionId(
-        route.hubId === 'pagar_latam' ||
-        route.hubId === 'enviar_cripto' ||
-        route.hubId === 'modo_viajero' ||
-        route.hubId === 'giro_global'
-          ? null
-          : firstOption
-            ? firstOption.id
-            : null,
-      );
-=======
->>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
       sheetRef.current?.scrollTo?.({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [route]);
@@ -236,15 +222,6 @@ export function ShortcutsSheet({
     onNavigate({ view: 'shield', section, fromHub: 'escudo_vivo', fromCatalog: route.fromCatalog });
   }
 
-<<<<<<< HEAD
-  const hub = route.view === 'hub' ? HUB_DEFINITIONS[route.hubId] : null;
-  const activeOption =
-    hub?.options.find((o) => o.id === selectedOptionId) ??
-    (hub?.id === 'pagar_latam' ||
-    hub?.id === 'enviar_cripto' ||
-    hub?.id === 'modo_viajero' ||
-    hub?.id === 'giro_global' ? undefined : hub?.options[0]);
-=======
   /** Tapping an option enters its flow directly (there is no separate "Continuar" button). */
   function openOption(optionId: string) {
     if (!hub) return;
@@ -303,6 +280,20 @@ export function ShortcutsSheet({
         return;
       }
     }
+    if (hub.id === 'giro_global') {
+      const flow =
+        option.id === 'sepa_eur'
+          ? 'sepa'
+          : option.id === 'bolivares'
+            ? 'bolivares'
+            : option.id === 'latam_50'
+              ? 'latam'
+              : null;
+      if (flow) {
+        onNavigate({ view: 'global_transfer', flow, fromCatalog });
+        return;
+      }
+    }
     if (hub.id === 'cambiar_orden') {
       onNavigate({ view: option.id === 'intercambiar' ? 'exchange' : 'payment_order', fromHub: hub.id, fromCatalog });
       return;
@@ -310,7 +301,6 @@ export function ShortcutsSheet({
     onSelectHubOption(`${hub.title} → ${option.title}`);
     requestClose();
   }
->>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
 
   return (
     <div
@@ -945,17 +935,6 @@ export function ShortcutsSheet({
 
               <div className="stack" style={{ gap: 8 }} role="group" aria-label={`Opciones agrupadas en ${hub.title}`}>
                 {hub.options.map((opt) => {
-<<<<<<< HEAD
-                  const isDirectDrilldown =
-                    hub.id === 'giro_global' ||
-                    hub.id === 'modo_viajero' ||
-                    hub.id === 'retirar_plataformas' ||
-                    hub.id === 'recargar_fondos' ||
-                    hub.id === 'recargar_home' ||
-                    hub.id === 'belopay';
-                  const isSelected = !isDirectDrilldown && activeOption?.id === opt.id;
-=======
->>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
                   const metaText =
                     opt.id === 'monedas_pago'
                       ? `Orden actual: ${paymentOrder.map((id, i) => `${i + 1}° ${currencyOf(id).code}`).join(' · ')}`
@@ -965,92 +944,7 @@ export function ShortcutsSheet({
                       key={opt.id}
                       type="button"
                       className="hub-option-card"
-<<<<<<< HEAD
-                      aria-pressed={isDirectDrilldown ? undefined : isSelected}
-                      onClick={() => {
-                        if (isDirectDrilldown) {
-                          if (hub.id === 'giro_global') {
-                            const transferFlow =
-                              opt.id === 'sepa_eur'
-                                ? 'sepa'
-                                : opt.id === 'bolivares'
-                                  ? 'bolivares'
-                                  : opt.id === 'latam_50'
-                                    ? 'latam'
-                                    : null;
-                            if (transferFlow) {
-                              onNavigate({
-                                view: 'global_transfer',
-                                flow: transferFlow,
-                                fromCatalog: route.fromCatalog,
-                              });
-                              return;
-                            }
-                          }
-                          if (hub.id === 'modo_viajero') {
-                            if (opt.id === 'esim_global') {
-                              onNavigate({
-                                view: 'traveler',
-                                flow: 'esim',
-                                fromCatalog: route.fromCatalog,
-                              });
-                              return;
-                            }
-                            if (opt.id === 'belo_travel') {
-                              onNavigate({
-                                view: 'traveler',
-                                flow: 'hotel',
-                                fromCatalog: route.fromCatalog,
-                              });
-                              return;
-                            }
-                            onSelectHubOption(`${hub.title} → ${opt.title}`);
-                            requestClose();
-                            return;
-                          }
-                          if (opt.id === 'payment_link') {
-                            onNavigate({
-                              view: 'payment_link',
-                              fromHub: hub.id,
-                              fromCatalog: route.fromCatalog,
-                            });
-                            return;
-                          }
-                          if (opt.id === 'merchant_qr' || opt.id === 'receipts_log') {
-                            onNavigate({
-                              view: 'client_charge',
-                              flow: opt.id,
-                              fromHub: hub.id,
-                              fromCatalog: route.fromCatalog,
-                            });
-                            return;
-                          }
-                          const receiveFlow = mapOptionToReceiveFlow(opt.id);
-                          if (receiveFlow) {
-                            onNavigate({
-                              view: 'receive_abroad',
-                              flow: receiveFlow,
-                              fromHub: hub.id,
-                              fromCatalog: route.fromCatalog,
-                            });
-                            return;
-                          }
-                          const topUpFlow = mapOptionToTopUpFlow(opt.id);
-                          if (topUpFlow) {
-                            onNavigate({
-                              view: 'top_up',
-                              flow: topUpFlow,
-                              fromHub: hub.id,
-                              fromCatalog: route.fromCatalog,
-                            });
-                            return;
-                          }
-                        }
-                        setSelectedOptionId(opt.id);
-                      }}
-=======
                       onClick={() => openOption(opt.id)}
->>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
                     >
                       <span className="hub-option-icon">
                         <Icon name={opt.icon} size={24} stroke={2} />
@@ -1091,18 +985,7 @@ export function ShortcutsSheet({
                 </button>
               )}
 
-<<<<<<< HEAD
-              {hub.id !== 'escudo_vivo' &&
-                hub.id !== 'retirar_plataformas' &&
-                hub.id !== 'recargar_fondos' &&
-                hub.id !== 'recargar_home' &&
-                hub.id !== 'belopay' &&
-                hub.id !== 'modo_viajero' &&
-                hub.id !== 'giro_global' &&
-                activeOption && (
-=======
               {hub.id !== 'escudo_vivo' && (
->>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
                 <div className="hub-footer-actions">
                   {emergencyPaused && hub.protectsOnCall && (
                     <button
@@ -1124,19 +1007,6 @@ export function ShortcutsSheet({
                       Ver los 12 atajos organizados →
                     </button>
                   )}
-                </div>
-              )}
-
-              {hub.id === 'giro_global' && !route.fromCatalog && (
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button
-                    type="button"
-                    className="link small"
-                    style={{ padding: '4px 8px' }}
-                    onClick={() => onNavigate({ view: 'catalog' })}
-                  >
-                    Ver los 12 atajos organizados →
-                  </button>
                 </div>
               )}
                 </>
