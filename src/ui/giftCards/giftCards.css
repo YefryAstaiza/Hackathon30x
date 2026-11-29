@@ -1,0 +1,33 @@
+.gift-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.gift-tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.gift-tile-ok { border-color: var(--violet); background: var(--violet-soft); }
+.gift-tile-proposed { border-style: dashed; }
+.gift-tile-pending { background: var(--gray-soft); border-style: dashed; }
+.gift-balance { flex-direction: row; justify-content: space-between; align-items: center; }
+.gift-h2 { font-size: 20px; margin: 0; }
+.gift-h3 { font-size: 15px; margin: 0; }
+.gift-muted { color: var(--muted); font-size: 13.5px; margin: 0; }
+.gift-fine { color: var(--muted); font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+.gift-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gift-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gift-sim { font-size: 11.5px; color: var(--muted); }
+.gift-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gift-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.gift-choice { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; font: inherit; color: inherit; min-width: 0; }
+.gift-choice[aria-pressed="true"] { border-color: var(--violet); background: var(--violet-soft); }
+.gift-choice-amount { align-items: center; text-align: center; }
+.gift-summary { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.gift-summary > div { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.gift-summary dt { color: var(--muted); }
+.gift-summary dd { margin: 0; font-weight: 600; text-align: right; }
+.gift-error { background: #fdecec; color: #8a1c1c; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+.gift-code { display: block; font-family: ui-monospace, monospace; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; padding: 12px; background: var(--bg); border-radius: 12px; text-align: center; overflow-wrap: anywhere; }
+.gift-code-sm { font-size: 14px; padding: 8px; }
+.gift-demo-tag { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--gray-soft); color: var(--gray-ink); }
+.gift-steps, .gift-bullets, .gift-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.gift-list { list-style: none; padding-left: 0; }
+.gift-form { display: flex; flex-direction: column; gap: 6px; }
+.gift-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.gift-inline { display: flex; gap: 8px; }
+.gift-btn-sm { padding: 10px 14px; font-size: 14px; flex-shrink: 0; }
+.gift-links { display: flex; justify-content: center; }

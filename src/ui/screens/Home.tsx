@@ -43,7 +43,7 @@ export function Home({
 
   function handleShortcut(action: ShortcutAction) {
     if (action.type === 'expediente') onStartCase();
-    else onOpenHub(action.hubId);
+    else if (action.type === 'hub') onOpenHub(action.hubId);
   }
 
   return (

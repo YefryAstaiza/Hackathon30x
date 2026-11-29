@@ -29,6 +29,7 @@ import { AgentChat } from './ui/screens/AgentChat';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
+import { AfterCollection } from './ui/screens/AfterCollection';
 import { PlanCollection } from './ui/screens/PlanCollection';
 import { Profile } from './ui/screens/Profile';
 import { Notifications } from './ui/screens/Notifications';
@@ -41,8 +42,9 @@ import {
   formatDisplayAmount,
   type HubId,
 } from './ui/shortcuts/shortcutsData';
+import { useShieldSync } from './ui/shield/shieldStore';
 
-type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
+type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan' | 'despues';
 type CallPhase = 'off' | 'incoming' | 'active';
 
 interface IncomingRingtone {
@@ -238,6 +240,17 @@ export default function App() {
 
   useEffect(() => () => stopIncomingSignals(), [stopIncomingSignals]);
 
+  const callActive = callPhase !== 'off';
+
+  useShieldSync({
+    callActive,
+    emergencyPaused,
+    onExpire: () => {
+      setEmergencyPaused(false);
+      setToast('La pausa preventiva terminó por tiempo.');
+    },
+  });
+
   const outOfScope = useCallback(
     (feature: string) => setToast(`${feature}: fuera del alcance de este prototipo.`),
     [],
@@ -257,6 +270,11 @@ export default function App() {
   const startPlan = useCallback(() => {
     setSheetRoute(null);
     setScreen('plan');
+  }, []);
+
+  const startAfterCollection = useCallback(() => {
+    setSheetRoute(null);
+    setScreen('despues');
   }, []);
 
   const openClientCheckoutInline = useCallback((payload: PaymentLinkPayload) => {
@@ -334,7 +352,6 @@ export default function App() {
 
   const showNav = screen === 'inicio';
   const isSheetOpen = sheetRoute !== null;
-  const callActive = callPhase !== 'off';
 
   function selectTab(tab: Tab) {
     if (tab === 'inicio') setScreen('inicio');
@@ -372,6 +389,7 @@ export default function App() {
           />
         )}
         {screen === 'plan' && <PlanCollection onBack={() => setScreen('inicio')} onStartCase={startExpediente} />}
+        {screen === 'despues' && <AfterCollection onBack={() => setScreen('inicio')} />}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
@@ -427,6 +445,7 @@ export default function App() {
           onNavigate={setSheetRoute}
           onClose={closeSheet}
           onStartExpediente={startExpediente}
+          onStartAfterCollection={startAfterCollection}
           onOpenClientCheckout={openClientCheckoutInline}
           onSelectHubOption={(msg) => setToast(`Seleccionado: ${msg}`)}
         />

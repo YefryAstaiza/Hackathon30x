@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planCollection, type PlanOption } from './plan';
+import { parseMoney } from './money';
 import { publishedFee } from './rails';
 
 const usd = (units: number) => ({ cents: units * 100, currency: 'USD' as const });
@@ -176,8 +177,132 @@ describe('planCollection rules', () => {
     expect(text).not.toMatch(/aprobad|válid|valid|probabilidad/);
   });
 
-  it('returns nothing for currencies without published fees in the sources', () => {
-    expect(planCollection({ amount: { cents: 100000, currency: 'EUR' }, payerKind: 'empresa' })).toEqual([]);
-    expect(planCollection({ amount: { cents: 100000, currency: 'EUR' }, payerKind: 'empresa', channel: 'platform' })).toEqual([]);
+  it('returns nothing for currencies without published rules (COP)', () => {
+    expect(planCollection({ amount: { cents: 100000, currency: 'COP' }, payerKind: 'empresa' })).toEqual([]);
+  });
+});
+
+const eur = (units: number) => ({ cents: units * 100, currency: 'EUR' as const });
+const brl = (units: number) => ({ cents: units * 100, currency: 'BRL' as const });
+const eurBase = { amount: eur(1000), payerKind: 'empresa' as const };
+const eurPlatform = { ...eurBase, channel: 'platform' as const };
+const allText = (plan: PlanOption[]) =>
+  plan.flatMap((o) => [...o.pros, ...o.cons, ...o.notes, { text: o.speed.text }]).map((x) => x.text).join(' ');
+
+describe('planCollection EUR', () => {
+  it('transfer is SEPA only, fee 3 USD, 2 to 4 business days, no net in EUR', () => {
+    const plan = planCollection(eurBase);
+    expect(plan.map((o) => o.rail)).toEqual(['sepa']);
+    const sepa = plan[0];
+    expect(sepa.fee).toEqual({ cents: 300, currency: 'USD' });
+    expect(sepa.netComputed).toBe(false);
+    expect(sepa.speed.instant).toBe(false);
+    expect(sepa.speed.text).toContain('2 a 4 días hábiles');
+    expect(texts(sepa.cons)).toMatch(/tipo de cambio/i);
+    expect(texts(sepa.cons)).toMatch(/feriados/i);
+    expect(sepa.returned).toBe(false);
+  });
+
+  it('SEPA from an individual is not credited at any amount; companies and own accounts are', () => {
+    for (const units of [50, 1000, 9000]) {
+      const sepa = planCollection({ amount: eur(units), payerKind: 'persona' })[0];
+      expect(sepa.returned).toBe(true);
+      expect(texts(sepa.notes)).toMatch(/devuelve automáticamente las transferencias SEPA desde cuentas de terceros/);
+      expect(sepa.notes[0].source).toContain('Cuenta en euros');
+    }
+    expect(planCollection({ ...eurBase, payerKind: 'propia' })[0].returned).toBe(false);
+    expect(planCollection(eurBase)[0].returned).toBe(false);
+  });
+
+  it('does not apply the USD third-party cap nor the USDC monthly warning to EUR', () => {
+    const sepa = planCollection({ amount: eur(20000), payerKind: 'empresa' })[0];
+    expect(sepa.notes).toEqual([]);
+  });
+
+  it('platform is Payoneer only (never Airtm), 4% computed in EUR, instant', () => {
+    const plan = planCollection(eurPlatform);
+    expect(plan.map((o) => o.rail)).toEqual(['payoneer']);
+    const p = plan[0];
+    expect(p.fee).toEqual({ cents: 4000, currency: 'EUR' });
+    expect(p.speed.instant).toBe(true);
+    expect(p.netComputed).toBe(false);
+    expect(texts(p.cons)).toMatch(/comisión de belo/i);
+    expect(texts(p.cons)).toContain('EUR');
+  });
+
+  it('does not apply the published USD limits numerically to EUR amounts', () => {
+    const p = planCollection({ ...eurPlatform, amount: eur(9000) })[0];
+    expect(p.notes).toEqual([]);
+    expect(p.returned).toBe(false);
+  });
+
+  it('single-option groups carry no tags', () => {
+    expect(planCollection(eurBase)[0].tags).toEqual([]);
+    expect(planCollection(eurPlatform)[0].tags).toEqual([]);
+  });
+});
+
+describe('planCollection BRL', () => {
+  it('offers only Pix collection, 2.5% in BRL, no net, regardless of channel', () => {
+    for (const channel of ['transfer', 'platform'] as const) {
+      const plan = planCollection({ amount: brl(1000), payerKind: 'empresa', channel });
+      expect(plan.map((o) => o.rail)).toEqual(['pix']);
+      expect(plan[0].fee).toEqual({ cents: 2500, currency: 'BRL' });
+      expect(plan[0].netComputed).toBe(false);
+      expect(plan[0].returned).toBe(false);
+    }
+  });
+
+  it('states the published conditions with sources', () => {
+    const o = planCollection({ amount: brl(2000), payerKind: 'empresa' })[0];
+    const t = `${texts(o.pros)} ${texts(o.cons)} ${texts(o.notes)}`;
+    expect(t).toContain('USD₮');
+    expect(t).toContain('5 reales');
+    expect(t).toMatch(/mayor de 18|18 años/);
+    expect(t).toContain('1.000 reales');
+    expect(t).toContain('5 minutos');
+    expect(t).toMatch(/bancos/i);
+    expect(o.source).toBeTruthy();
+    expect(o.speed.source).toBeTruthy();
+  });
+
+  it('flags the amount below the 5 reales payment-link minimum', () => {
+    const o = planCollection({ amount: { cents: 300, currency: 'BRL' }, payerKind: 'empresa' })[0];
+    expect(texts(o.notes)).toContain('5 reales');
+    expect(texts(planCollection({ amount: brl(2000), payerKind: 'empresa' })[0].notes)).toContain('1.000 reales');
+    expect(texts(planCollection({ amount: brl(500), payerKind: 'empresa' })[0].notes)).not.toContain('1.000 reales');
+  });
+});
+
+describe('planCollection across currencies', () => {
+  it('never mixes groups: EUR never yields USD rails and USD never yields SEPA/Pix', () => {
+    const rails = (p: PlanOption[]) => p.map((o) => o.rail);
+    expect(rails(planCollection(eurBase))).not.toContain('ach');
+    expect(rails(planCollection(base))).not.toContain('sepa');
+    expect(rails(planCollection(platform))).not.toContain('pix');
+  });
+
+  it('USD options always compute the net; others never claim a net in another currency', () => {
+    expect(planCollection(base).every((o) => o.netComputed)).toBe(true);
+    const others = [...planCollection(eurBase), ...planCollection(eurPlatform), ...planCollection({ amount: brl(100), payerKind: 'empresa' })];
+    expect(others.every((o) => !o.netComputed)).toBe(true);
+  });
+
+  it('no forbidden words in EUR/BRL copy', () => {
+    const plan = [
+      ...planCollection({ amount: eur(1000), payerKind: 'persona' }),
+      ...planCollection(eurPlatform),
+      ...planCollection({ amount: brl(2000), payerKind: 'empresa' }),
+    ];
+    expect(allText(plan).toLowerCase()).not.toMatch(/aprobad|válid|valid|probabilidad|divid|fraccion/);
+  });
+});
+
+describe('parseMoney for the plan currencies', () => {
+  it('reads EUR and BRL amounts and keeps USD intact', () => {
+    expect(parseMoney('EUR 1.000,00')).toEqual({ cents: 100000, currency: 'EUR' });
+    expect(parseMoney('BRL 1.000,00')).toEqual({ cents: 100000, currency: 'BRL' });
+    expect(parseMoney('R$ 25,50')).toEqual({ cents: 2550, currency: 'BRL' });
+    expect(parseMoney('US$ 1,765.00')).toEqual({ cents: 176500, currency: 'USD' });
   });
 });

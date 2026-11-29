@@ -20,6 +20,7 @@ export const RAILS: Record<Rail, RailInfo> = {
   payoneer: { label: 'retiro desde Payoneer', fee: { basisPoints: 400 }, source: 'Servicio de retiro desde Payoneer: comisión del 4%' },
   airtm: { label: 'retiro desde Airtm', fee: { fixedCents: 0 }, source: 'Retiros desde Airtm (Stellar USDC): comisión 0%' },
   sepa: { label: 'SEPA', source: 'Cuenta en euros: solo cuentas propias, nómina o empresas' },
+  pix: { label: 'cobro con Pix', fee: { basisPoints: 250 }, source: 'Cómo cobrar con Pix y recibir reales: comisión total del 2,5%' },
   bre_b: { label: 'Bre-B', source: 'Términos de operaciones con Bre-B' },
 };
 

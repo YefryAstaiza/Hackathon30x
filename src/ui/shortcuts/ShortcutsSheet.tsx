@@ -17,7 +17,16 @@ import {
   ClientChargesView,
 } from '../clientCharges/ClientChargesView';
 import { Icon } from '../Icon';
+import { GiftCardsFlow } from '../giftCards/GiftCardsFlow';
+import { ExchangeSheet } from '../exchange/ExchangeSheet';
+import { usePaymentOrder } from '../exchange/orderStore';
+import { currencyOf } from '../exchange/currencies';
 import { PaymentLinkForm } from '../paymentLink/PaymentLinkForm';
+import { AutoBuySheet } from '../savings/AutoBuySheet';
+import { ShieldSheet } from '../shield/ShieldSheet';
+import { ShieldStatusCard } from '../shield/ShieldStatusCard';
+import type { ShieldSection } from '../shield/types';
+import { SavingsSheet } from '../savings/SavingsSheet';
 import { LatamPaymentFlow } from './LatamPaymentFlow';
 import { CryptoTransferFlow } from './CryptoTransferFlow';
 import {
@@ -46,6 +55,10 @@ export type SheetRoute =
   | { view: 'catalog' }
   | { view: 'currency' }
   | { view: 'payment_link'; fromHub?: HubId; fromCatalog?: boolean }
+  | { view: 'gift_cards'; optionId: string; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'savings' | 'auto_buy'; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'exchange' | 'payment_order'; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'shield'; section: ShieldSection; fromHub: HubId; fromCatalog: boolean }
   | { view: 'receive_abroad'; flow: ReceiveAbroadFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'top_up'; flow: TopUpFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'client_charge'; flow: ClientChargeFlowId; fromHub: HubId; fromCatalog: boolean }
@@ -75,11 +88,11 @@ interface ShortcutsSheetProps {
   onNavigate: (route: SheetRoute) => void;
   onClose: () => void;
   onStartExpediente: () => void;
+  onStartAfterCollection: () => void;
   onOpenClientCheckout: (payload: PaymentLinkPayload) => void;
   onSelectHubOption: (message: string) => void;
 }
 
-const INITIAL_PAYMENT_ORDER = ['USD₮', 'Pesos', 'BTC'];
 
 export function ShortcutsSheet({
   route,
@@ -103,6 +116,7 @@ export function ShortcutsSheet({
   onNavigate,
   onClose,
   onStartExpediente,
+  onStartAfterCollection,
   onOpenClientCheckout,
   onSelectHubOption,
 }: ShortcutsSheetProps) {
@@ -110,8 +124,7 @@ export function ShortcutsSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [closing, setClosing] = useState(false);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [paymentOrder, setPaymentOrder] = useState<string[]>(INITIAL_PAYMENT_ORDER);
+  const paymentOrder = usePaymentOrder();
 
   // Focus management: focus close button on initial open and restore focus to invoker on unmount.
   useEffect(() => {
@@ -122,9 +135,10 @@ export function ShortcutsSheet({
     };
   }, []);
 
-  // Reset selected option when switching hub
+  // Scroll back to the top when switching hub
   useEffect(() => {
     if (route.view === 'hub') {
+<<<<<<< HEAD
       const firstOption = HUB_DEFINITIONS[route.hubId].options[0];
       setSelectedOptionId(
         route.hubId === 'pagar_latam' ||
@@ -136,6 +150,8 @@ export function ShortcutsSheet({
             ? firstOption.id
             : null,
       );
+=======
+>>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
       sheetRef.current?.scrollTo?.({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [route]);
@@ -174,6 +190,16 @@ export function ShortcutsSheet({
       } else if (route.view === 'global_transfer') {
         onNavigate({ view: 'hub', hubId: 'giro_global', fromCatalog: route.fromCatalog });
       } else if (
+        (route.view === 'savings' ||
+          route.view === 'auto_buy' ||
+          route.view === 'exchange' ||
+          route.view === 'payment_order' ||
+          route.view === 'shield') &&
+        route.fromHub
+      ) {
+        onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog });
+      } else if (
+        route.view === 'gift_cards' ||
         route.view === 'receive_abroad' ||
         route.view === 'top_up' ||
         route.view === 'client_charge'
@@ -196,13 +222,21 @@ export function ShortcutsSheet({
       onStartExpediente();
       return;
     }
+    if (action.type === 'after_collection') {
+      onStartAfterCollection();
+      return;
+    }
     onNavigate({ view: 'hub', hubId: action.hubId, fromCatalog: true });
   }
 
-  function rotatePaymentOrder() {
-    setPaymentOrder(([first, ...rest]) => [...rest, first]);
+  const hub = route.view === 'hub' ? HUB_DEFINITIONS[route.hubId] : null;
+
+  function openShield(section: ShieldSection) {
+    if (route.view !== 'hub') return;
+    onNavigate({ view: 'shield', section, fromHub: 'escudo_vivo', fromCatalog: route.fromCatalog });
   }
 
+<<<<<<< HEAD
   const hub = route.view === 'hub' ? HUB_DEFINITIONS[route.hubId] : null;
   const activeOption =
     hub?.options.find((o) => o.id === selectedOptionId) ??
@@ -210,6 +244,73 @@ export function ShortcutsSheet({
     hub?.id === 'enviar_cripto' ||
     hub?.id === 'modo_viajero' ||
     hub?.id === 'giro_global' ? undefined : hub?.options[0]);
+=======
+  /** Tapping an option enters its flow directly (there is no separate "Continuar" button). */
+  function openOption(optionId: string) {
+    if (!hub) return;
+    const option = hub.options.find((o) => o.id === optionId);
+    if (!option) return;
+    if (hub.id === 'escudo_vivo') {
+      const fromCatalog = route.view === 'hub' ? route.fromCatalog : false;
+      onNavigate({ view: 'shield', section: option.id === 'detector_llamadas' ? 'detector' : 'pause', fromHub: hub.id, fromCatalog });
+      return;
+    }
+    if (emergencyPaused && hub.protectsOnCall) {
+      onNavigate({ view: 'hub', hubId: 'escudo_vivo', fromCatalog: route.view === 'hub' ? route.fromCatalog : false });
+      return;
+    }
+    const fromCatalog = route.view === 'hub' ? route.fromCatalog : false;
+    if (hub.id === 'belopay' && option.id === 'payment_link') {
+      onNavigate({ view: 'payment_link', fromHub: hub.id, fromCatalog });
+      return;
+    }
+    if (hub.id === 'belopay' && (option.id === 'merchant_qr' || option.id === 'receipts_log')) {
+      onNavigate({ view: 'client_charge', flow: option.id, fromHub: hub.id, fromCatalog });
+      return;
+    }
+    if (hub.id === 'retirar_plataformas' || hub.id === 'recargar_fondos' || hub.id === 'recargar_home') {
+      const receiveFlow = mapOptionToReceiveFlow(option.id);
+      if (receiveFlow) {
+        onNavigate({ view: 'receive_abroad', flow: receiveFlow, fromHub: hub.id, fromCatalog });
+        return;
+      }
+      const topUpFlow = mapOptionToTopUpFlow(option.id);
+      if (topUpFlow) {
+        onNavigate({ view: 'top_up', flow: topUpFlow, fromHub: hub.id, fromCatalog });
+        return;
+      }
+    }
+    if (hub.id === 'mis_alcancias') {
+      onNavigate({ view: option.id === 'compra_automatica' ? 'auto_buy' : 'savings', fromHub: hub.id, fromCatalog });
+      return;
+    }
+    if (hub.id === 'gift_cards') {
+      onNavigate({ view: 'gift_cards', optionId: option.id, fromHub: hub.id, fromCatalog });
+      return;
+    }
+    if (hub.id === 'modo_viajero') {
+      if (option.id === 'esim_global') {
+        onNavigate({ view: 'traveler', flow: 'esim', fromCatalog });
+        return;
+      }
+      if (option.id === 'belo_travel') {
+        onNavigate({ view: 'traveler', flow: 'hotel', fromCatalog });
+        return;
+      }
+      if (option.id === 'uber_travel') {
+        // Same flow as the Gift Cards hub, opened on the Transporte category.
+        onNavigate({ view: 'gift_cards', optionId: 'gc_uber', fromHub: hub.id, fromCatalog });
+        return;
+      }
+    }
+    if (hub.id === 'cambiar_orden') {
+      onNavigate({ view: option.id === 'intercambiar' ? 'exchange' : 'payment_order', fromHub: hub.id, fromCatalog });
+      return;
+    }
+    onSelectHubOption(`${hub.title} → ${option.title}`);
+    requestClose();
+  }
+>>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
 
   return (
     <div
@@ -390,6 +491,82 @@ export function ShortcutsSheet({
                 initialDisplayCurrency={displayCurrency}
                 onOpenClientPreview={(payload) => onOpenClientCheckout(payload)}
               />
+            </div>
+          </>
+        )}
+
+        {(route.view === 'savings' || route.view === 'auto_buy') &&
+          (() => {
+            const Sheet = route.view === 'savings' ? SavingsSheet : AutoBuySheet;
+            return (
+              <Sheet
+                titleId={titleId}
+                closeBtnRef={closeBtnRef}
+                onBackToHub={() => onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog })}
+                onClose={requestClose}
+              />
+            );
+          })()}
+
+        {(route.view === 'exchange' || route.view === 'payment_order') && (
+          <ExchangeSheet
+            kind={route.view}
+            titleId={titleId}
+            closeBtnRef={closeBtnRef}
+            onBackToHub={() => onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog })}
+            onClose={requestClose}
+          />
+        )}
+
+        {route.view === 'shield' && (
+          <ShieldSheet
+            section={route.section}
+            titleId={titleId}
+            closeBtnRef={closeBtnRef}
+            callActive={callActive}
+            emergencyPaused={emergencyPaused}
+            onToggleCall={onToggleCall}
+            onTogglePause={onToggleEmergencyPause}
+            onSection={(section) => onNavigate({ ...route, section })}
+            onBackToHub={() => onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog })}
+            onClose={requestClose}
+          />
+        )}
+
+        {route.view === 'gift_cards' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <button
+                  type="button"
+                  className="sheet-icon-btn"
+                  onClick={() => onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog })}
+                  aria-label="Volver a Gift Cards"
+                >
+                  <Icon name="back" size={20} />
+                </button>
+                <span className="hub-header-icon">
+                  <Icon name="gift" size={24} stroke={2} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h1 id={titleId} className="sheet-title">
+                    {HUB_DEFINITIONS.gift_cards.options.find((o) => o.id === route.optionId)?.title ?? 'Gift Cards'}
+                  </h1>
+                  <span className="hub-consolidated-tag">Simulación · datos de ejemplo</span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar gift cards"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+            <div className="sheet-scroll">
+              <GiftCardsFlow optionId={route.optionId} />
             </div>
           </>
         )}
@@ -758,40 +935,17 @@ export function ShortcutsSheet({
               )}
 
               {hub.id === 'escudo_vivo' && (
-                <div className={`escudo-status-card ${emergencyPaused ? 'paused' : ''}`}>
-                  <div className="row between">
-                    <div className="row" style={{ gap: 10 }}>
-                      <span className="hub-option-icon">
-                        <Icon name={emergencyPaused ? 'lock' : 'shieldCheck'} size={22} stroke={2} />
-                      </span>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: 14 }}>
-                          {emergencyPaused ? 'Pausa preventiva activada' : 'Cuenta protegida en tiempo real'}
-                        </div>
-                        <div className="muted tiny">
-                          {emergencyPaused
-                            ? 'Los envíos y retiros salientes están congelados temporalmente.'
-                            : 'Monitoreando señales de riesgo sin acceder al audio de tus llamadas.'}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className={`btn ${emergencyPaused ? 'btn-ghost' : 'btn-primary'}`}
-                    style={{ padding: '12px 16px', fontSize: 14 }}
-                    onClick={onToggleEmergencyPause}
-                  >
-                    <Icon name={emergencyPaused ? 'shieldCheck' : 'lock'} size={18} stroke={2} />
-                    {emergencyPaused
-                      ? 'Reactivar envíos de mi cuenta'
-                      : 'Activar pausa preventiva de emergencia (1 clic)'}
-                  </button>
-                </div>
+                <ShieldStatusCard
+                  callActive={callActive}
+                  emergencyPaused={emergencyPaused}
+                  onOpenStatus={() => openShield('status')}
+                  onOpenPause={() => openShield('pause')}
+                />
               )}
 
               <div className="stack" style={{ gap: 8 }} role="group" aria-label={`Opciones agrupadas en ${hub.title}`}>
                 {hub.options.map((opt) => {
+<<<<<<< HEAD
                   const isDirectDrilldown =
                     hub.id === 'giro_global' ||
                     hub.id === 'modo_viajero' ||
@@ -800,15 +954,18 @@ export function ShortcutsSheet({
                     hub.id === 'recargar_home' ||
                     hub.id === 'belopay';
                   const isSelected = !isDirectDrilldown && activeOption?.id === opt.id;
+=======
+>>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
                   const metaText =
                     opt.id === 'monedas_pago'
-                      ? `Orden actual: 1° ${paymentOrder[0]} · 2° ${paymentOrder[1]} · 3° ${paymentOrder[2]}`
+                      ? `Orden actual: ${paymentOrder.map((id, i) => `${i + 1}° ${currencyOf(id).code}`).join(' · ')}`
                       : opt.meta;
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       className="hub-option-card"
+<<<<<<< HEAD
                       aria-pressed={isDirectDrilldown ? undefined : isSelected}
                       onClick={() => {
                         if (isDirectDrilldown) {
@@ -891,6 +1048,9 @@ export function ShortcutsSheet({
                         }
                         setSelectedOptionId(opt.id);
                       }}
+=======
+                      onClick={() => openOption(opt.id)}
+>>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
                     >
                       <span className="hub-option-icon">
                         <Icon name={opt.icon} size={24} stroke={2} />
@@ -901,23 +1061,12 @@ export function ShortcutsSheet({
                         {metaText && <span className="hub-option-meta">{metaText}</span>}
                       </span>
                       <span className="hub-option-check" aria-hidden="true">
-                        {isSelected ? <Icon name="check" size={18} stroke={2} /> : <Icon name="chevron" size={18} stroke={2} />}
+                        <Icon name="chevron" size={18} stroke={2} />
                       </span>
                     </button>
                   );
                 })}
               </div>
-
-              {hub.id === 'cambiar_orden' && activeOption?.id === 'monedas_pago' && (
-                <div className="hub-helper-card row between">
-                  <div className="tiny" style={{ color: '#1E1E2D' }}>
-                    <strong>Prioridad al pagar:</strong> {paymentOrder.join(' → ')}
-                  </div>
-                  <button type="button" className="btn-soft" onClick={rotatePaymentOrder}>
-                    Cambiar orden
-                  </button>
-                </div>
-              )}
 
               {hub.suggestsExpediente && (
                 <button
@@ -942,6 +1091,7 @@ export function ShortcutsSheet({
                 </button>
               )}
 
+<<<<<<< HEAD
               {hub.id !== 'escudo_vivo' &&
                 hub.id !== 'retirar_plataformas' &&
                 hub.id !== 'recargar_fondos' &&
@@ -950,43 +1100,17 @@ export function ShortcutsSheet({
                 hub.id !== 'modo_viajero' &&
                 hub.id !== 'giro_global' &&
                 activeOption && (
+=======
+              {hub.id !== 'escudo_vivo' && (
+>>>>>>> 00548b6ff183cd561c0a3bee78e8114666694043
                 <div className="hub-footer-actions">
-                  {emergencyPaused && hub.protectsOnCall ? (
+                  {emergencyPaused && hub.protectsOnCall && (
                     <button
                       type="button"
                       className="btn btn-ghost"
                       onClick={() => onNavigate({ view: 'hub', hubId: 'escudo_vivo', fromCatalog: route.fromCatalog })}
                     >
                       <Icon name="lock" size={18} stroke={2} /> Envíos en pausa preventiva · Revisar Escudo
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => {
-                        if (hub.id === 'belopay' && activeOption.id === 'payment_link') {
-                          onNavigate({
-                            view: 'payment_link',
-                            fromHub: hub.id,
-                            fromCatalog: route.fromCatalog,
-                          });
-                          return;
-                        }
-                        const receiveFlow = mapOptionToReceiveFlow(activeOption.id);
-                        if (receiveFlow) {
-                          onNavigate({
-                            view: 'receive_abroad',
-                            flow: receiveFlow,
-                            fromHub: hub.id,
-                            fromCatalog: route.fromCatalog,
-                          });
-                          return;
-                        }
-                        onSelectHubOption(`${hub.title} → ${activeOption.title}`);
-                        requestClose();
-                      }}
-                    >
-                      Continuar con {activeOption.title}
                     </button>
                   )}
 

@@ -24,24 +24,22 @@ describe('Centralized belo shortcuts', () => {
     expect(expediente?.action).toEqual({ type: 'expediente' });
   });
 
-  it('organizes the 12 centralized shortcuts into 3 blocks of 4 items', () => {
+  it('organizes the 13 centralized shortcuts into 3 blocks (4, 4 and 5 items)', () => {
     expect(SHORTCUT_SECTIONS).toHaveLength(3);
     expect(SHORTCUT_SECTIONS.map((s) => s.title)).toEqual([
       'Cobrar y recargar',
       'Cruzar fronteras y viajar',
       'Usar y proteger tu dinero',
     ]);
-    for (const section of SHORTCUT_SECTIONS) {
-      expect(section.items).toHaveLength(4);
-    }
+    expect(SHORTCUT_SECTIONS.map((s) => s.items.length)).toEqual([4, 4, 5]);
 
     const allItems = SHORTCUT_SECTIONS.flatMap((s) => s.items);
-    expect(allItems).toHaveLength(12);
+    expect(allItems).toHaveLength(13);
     const labels = allItems.map((i) => i.label);
-    expect(new Set(labels).size).toBe(12);
+    expect(new Set(labels).size).toBe(13);
 
     const newItems = allItems.filter((i) => i.isNew).map((i) => i.label);
-    expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo']);
+    expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo', 'Después del cobro']);
 
     expect(SHORTCUT_SECTIONS[0].items.map((i) => i.label)).toEqual([
       'Expediente de cobro',
@@ -68,8 +66,8 @@ describe('Centralized belo shortcuts', () => {
     expect(HUB_DEFINITIONS.giro_global.protectsOnCall).toBe(true);
     expect(HUB_DEFINITIONS.modo_viajero.options.map((o) => o.title)).toEqual([
       'Comprar eSIM',
-      'Hospedajes 60% OFF (belo Travel)',
-      'Gift Card Uber',
+      'Hospedajes',
+      'Gift Card Transporte',
     ]);
   });
 
@@ -118,5 +116,15 @@ describe('Centralized belo shortcuts', () => {
     ]);
     expect(formatDisplayAmount(BASE_BALANCE_USDT_CENTS, 1)).toBe('1.728,00');
     expect(formatDisplayAmount(BASE_BALANCE_USDT_CENTS, 4200)).toBe('7.257.600,00');
+  });
+
+  it('keeps Mis alcancías copy to what belo publishes (no daily yield claim)', () => {
+    const text = HUB_DEFINITIONS.mis_alcancias.options
+      .flatMap((o) => [o.title, o.subtitle, o.meta ?? ''])
+      .join(' ')
+      .toLowerCase();
+    expect(text).not.toContain('rendimiento diario');
+    expect(text).not.toContain('rendimientos activos');
+    expect(text).toContain('rendimientos si los activas');
   });
 });
