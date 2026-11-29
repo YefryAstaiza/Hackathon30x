@@ -42,6 +42,13 @@ describe('Centralized belo shortcuts', () => {
 
     const newItems = allItems.filter((i) => i.isNew).map((i) => i.label);
     expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo']);
+
+    expect(SHORTCUT_SECTIONS[0].items.map((i) => i.label)).toEqual([
+      'Expediente de cobro',
+      'Recibir del exterior',
+      'Recargar fondos',
+      'Cobrar a clientes',
+    ]);
   });
 
   it('maps every hub shortcut action to a valid hub definition with options', () => {

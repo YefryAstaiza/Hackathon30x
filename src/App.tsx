@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SyntheticExtractor } from './adapters/syntheticExtractor';
 import {
+  type ChargeRecord,
+  INITIAL_CHARGE_HISTORY,
+} from './domain/clientCharges';
+import {
   buildPaymentLinkUrl,
   parsePaymentLinkSearch,
   type PaymentLinkPayload,
@@ -26,6 +30,7 @@ import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import {
   BASE_BALANCE_USDT_CENTS,
   type DisplayCurrencyId,
+  formatDisplayAmount,
   type HubId,
 } from './ui/shortcuts/shortcutsData';
 
@@ -51,6 +56,12 @@ export default function App() {
 
   const [screen, setScreen] = useState<Screen>('login');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
+  const [balanceUsdtCents, setBalanceUsdtCents] = useState<number>(BASE_BALANCE_USDT_CENTS);
+  const [externalBalances, setExternalBalances] = useState<{ payoneer: number; airtm: number }>({
+    payoneer: 180000,
+    airtm: 45000,
+  });
+  const [chargeHistory, setChargeHistory] = useState<ChargeRecord[]>(INITIAL_CHARGE_HISTORY);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [availableBalanceUsdtCents, setAvailableBalanceUsdtCents] = useState(BASE_BALANCE_USDT_CENTS);
   const [callPhase, setCallPhase] = useState<CallPhase>('off');
@@ -214,6 +225,38 @@ export default function App() {
     setUrlCheckout(null);
   }, []);
 
+  const handlePullFunds = useCallback(
+    (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => {
+      setExternalBalances((prev) => ({
+        ...prev,
+        [platform]: Math.max(0, prev[platform] - grossCents),
+      }));
+      setBalanceUsdtCents((prev) => prev + netCents);
+      setToast(`+ ${formatDisplayAmount(netCents, 1)} USD₮ sumados a tus Fondos disponibles.`);
+    },
+    [],
+  );
+
+  const handleCreditFunds = useCallback((creditedUsdtCents: number, sourceLabel: string) => {
+    setBalanceUsdtCents((prev) => prev + creditedUsdtCents);
+    setToast(`${sourceLabel}: + ${formatDisplayAmount(creditedUsdtCents, 1)} USD₮ en tus fondos.`);
+  }, []);
+
+  const handleRecordClientCharge = useCallback((record: ChargeRecord) => {
+    setChargeHistory((prev) => [record, ...prev]);
+    setBalanceUsdtCents((prev) => prev + record.creditedUsdtCents);
+    setToast(
+      `Cobro acreditado (${record.refCode}): + ${formatDisplayAmount(record.creditedUsdtCents, 1)} USD₮`,
+    );
+  }, []);
+
+  const handleResetExternalBalance = useCallback((platform: 'payoneer' | 'airtm') => {
+    setExternalBalances((prev) => ({
+      ...prev,
+      [platform]: platform === 'payoneer' ? 180000 : 45000,
+    }));
+  }, []);
+
   const toggleEmergencyPause = useCallback(() => {
     setEmergencyPaused((prev) => {
       const next = !prev;
@@ -233,6 +276,7 @@ export default function App() {
           <ClientCheckoutScreen
             payload={urlCheckout.payload}
             onBackToApp={urlCheckout.openedInline ? exitClientCheckout : undefined}
+            onPaymentCompleted={urlCheckout.openedInline ? handleRecordClientCharge : undefined}
           />
         </main>
       </div>
@@ -314,12 +358,19 @@ export default function App() {
       {sheetRoute && (
         <ShortcutsSheet
           route={sheetRoute}
+          balanceUsdtCents={balanceUsdtCents}
+          externalBalances={externalBalances}
+          chargeHistory={chargeHistory}
           displayCurrency={displayCurrency}
           availableBalanceUsdtCents={availableBalanceUsdtCents}
           onAccountBalanceDebitChange={updateAvailableBalanceFromDebit}
           callActive={callActive}
           emergencyPaused={emergencyPaused}
           onSelectCurrency={setDisplayCurrency}
+          onPullFunds={handlePullFunds}
+          onCreditFunds={handleCreditFunds}
+          onRecordClientCharge={handleRecordClientCharge}
+          onResetExternalBalance={handleResetExternalBalance}
           onToggleCall={toggleCall}
           onToggleEmergencyPause={toggleEmergencyPause}
           onNavigate={setSheetRoute}

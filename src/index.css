@@ -1939,3 +1939,92 @@ input, textarea, select { font: inherit; color: inherit; }
 .plan-figures > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .plan-figures strong { font-size: 17px; }
 .plan-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+
+/* ---------- Recibir del exterior (Payoneer, Airtm, EE. UU., SEPA) ---------- */
+.connected-wallet-banner {
+  background: #ffffff;
+  border: 1.5px solid #d9c9fb;
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(108, 43, 217, 0.05);
+}
+.credentials-card {
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 4px 14px;
+  box-shadow: 0 4px 14px rgba(108, 43, 217, 0.05);
+}
+.credential-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.credential-row:first-child {
+  border-top: 0;
+}
+.credential-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e1e2d;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.credential-value.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.credential-copy-btn {
+  border: 1px solid var(--line);
+  background: var(--violet-soft);
+  color: var(--violet-strong);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.sepa-rule-warning {
+  background: var(--review-bg);
+  color: var(--review-ink);
+  border: 1px solid var(--review-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- Cobrar a clientes (QR mostrador + Conciliación) ---------- */
+.qr-stage-card {
+  background: #ffffff;
+  border: 1.5px solid #d9c9fb;
+  border-radius: 20px;
+  padding: 16px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(108, 43, 217, 0.06);
+}
+.qr-svg-frame {
+  padding: 10px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.receipt-log-card {
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(108, 43, 217, 0.05);
+}
