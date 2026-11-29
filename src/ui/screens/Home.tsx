@@ -1,9 +1,19 @@
 import { useState } from 'react';
 import { Icon } from '../Icon';
-import { HOME_SHORTCUTS, type HubId, type ShortcutAction } from '../shortcuts/shortcutsData';
+import {
+  BASE_BALANCE_USDT_CENTS,
+  type DisplayCurrencyId,
+  formatDisplayAmount,
+  getDisplayCurrency,
+  HOME_SHORTCUTS,
+  type HubId,
+  type ShortcutAction,
+} from '../shortcuts/shortcutsData';
 
 interface HomeProps {
+  displayCurrency: DisplayCurrencyId;
   emergencyPaused: boolean;
+  onOpenCurrencySelector: () => void;
   onStartCase: () => void;
   onPlan: () => void;
   onOpenCatalog: () => void;
@@ -13,7 +23,9 @@ interface HomeProps {
 }
 
 export function Home({
+  displayCurrency,
   emergencyPaused,
+  onOpenCurrencySelector,
   onStartCase,
   onPlan,
   onOpenCatalog,
@@ -22,6 +34,10 @@ export function Home({
   onOutOfScope,
 }: HomeProps) {
   const [hidden, setHidden] = useState(false);
+
+  const currency = getDisplayCurrency(displayCurrency);
+  const formattedBalance = formatDisplayAmount(BASE_BALANCE_USDT_CENTS, currency.ratePerUsdt);
+  const isCompactAmount = !hidden && formattedBalance.length >= 11;
 
   function handleShortcut(action: ShortcutAction) {
     if (action.type === 'expediente') onStartCase();
@@ -65,18 +81,35 @@ export function Home({
       <section className="card stack" aria-label="Fondos disponibles">
         <div className="row between">
           <span className="muted">Fondos disponibles</span>
-          <span className="pill pill-gray">USD₮</span>
-        </div>
-        <div className="row between">
-          <span className="amount">{hidden ? '••••••' : '1.728,00'}</span>
           <button
             type="button"
-            className="icon-btn plain"
-            onClick={() => setHidden((h) => !h)}
-            aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+            className="pill pill-currency"
+            onClick={onOpenCurrencySelector}
+            aria-label={`Moneda de visualización: ${currency.code}. Cambiar moneda`}
           >
-            <Icon name={hidden ? 'eyeOff' : 'eye'} />
+            <span>{currency.code}</span>
+            <Icon name="chevronDown" size={14} stroke={2.2} />
           </button>
+        </div>
+        <div className="stack" style={{ gap: 4 }}>
+          <div className="row between">
+            <span className={`amount ${isCompactAmount ? 'amount-compact' : ''}`}>
+              {hidden ? '••••••' : formattedBalance}
+            </span>
+            <button
+              type="button"
+              className="icon-btn plain"
+              onClick={() => setHidden((h) => !h)}
+              aria-label={hidden ? 'Mostrar saldo' : 'Ocultar saldo'}
+            >
+              <Icon name={hidden ? 'eyeOff' : 'eye'} />
+            </button>
+          </div>
+          {!hidden && displayCurrency !== 'usdt' && (
+            <span className="tiny muted">
+              Equivalente aprox. de 1.728,00 USD₮ · Sin convertir tus fondos
+            </span>
+          )}
         </div>
         <div>
           <button

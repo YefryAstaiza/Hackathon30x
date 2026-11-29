@@ -556,3 +556,50 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
     ],
   },
 };
+
+export const BASE_BALANCE_USDT_CENTS = 172800;
+
+export type DisplayCurrencyId =
+  | 'usdt'
+  | 'colt'
+  | 'brlt'
+  | 'eur'
+  | 'mext'
+  | 'chlt'
+  | 'bolt'
+  | 'argt'
+  | 'pert';
+
+export interface DisplayCurrency {
+  id: DisplayCurrencyId;
+  code: string;
+  name: string;
+  group: 'principales' | 'latam';
+  ratePerUsdt: number;
+  yieldRate?: string;
+}
+
+export const DISPLAY_CURRENCIES: DisplayCurrency[] = [
+  { id: 'usdt', code: 'USD₮', name: 'Dólar digital (Tether USD)', group: 'principales', ratePerUsdt: 1, yieldRate: '10%' },
+  { id: 'colt', code: 'COLt', name: 'Pesos colombianos', group: 'principales', ratePerUsdt: 4200, yieldRate: '14,24%' },
+  { id: 'brlt', code: 'BRLt', name: 'Reales (Pix)', group: 'principales', ratePerUsdt: 5.7, yieldRate: '17,30%' },
+  { id: 'eur', code: 'EUR', name: 'Euros', group: 'principales', ratePerUsdt: 0.93 },
+  { id: 'mext', code: 'MEXt', name: 'Pesos mexicanos', group: 'latam', ratePerUsdt: 20.2, yieldRate: '4,50%' },
+  { id: 'chlt', code: 'CHLt', name: 'Pesos chilenos', group: 'latam', ratePerUsdt: 970, yieldRate: '2,50%' },
+  { id: 'bolt', code: 'BOLt', name: 'Bolivianos', group: 'latam', ratePerUsdt: 6.96, yieldRate: '2,50%' },
+  { id: 'argt', code: 'ARGt', name: 'Pesos argentinos', group: 'latam', ratePerUsdt: 1150 },
+  { id: 'pert', code: 'PERt', name: 'Soles peruanos', group: 'latam', ratePerUsdt: 3.75, yieldRate: '2,50%' },
+];
+
+export function getDisplayCurrency(id: DisplayCurrencyId): DisplayCurrency {
+  return DISPLAY_CURRENCIES.find((c) => c.id === id) ?? DISPLAY_CURRENCIES[0];
+}
+
+export function formatDisplayAmount(usdtCents: number, ratePerUsdt: number): string {
+  const convertedCents = Math.round(usdtCents * ratePerUsdt);
+  const abs = Math.abs(convertedCents);
+  const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, '0');
+  const wholeFormatted = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${convertedCents < 0 ? '-' : ''}${wholeFormatted},${frac}`;
+}
