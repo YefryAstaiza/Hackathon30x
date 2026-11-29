@@ -79,4 +79,14 @@ describe('Centralized belo shortcuts', () => {
     expect(formatDisplayAmount(BASE_BALANCE_USDT_CENTS, 1)).toBe('1.728,00');
     expect(formatDisplayAmount(BASE_BALANCE_USDT_CENTS, 4200)).toBe('7.257.600,00');
   });
+
+  it('keeps Mis alcancías copy to what belo publishes (no daily yield claim)', () => {
+    const text = HUB_DEFINITIONS.mis_alcancias.options
+      .flatMap((o) => [o.title, o.subtitle, o.meta ?? ''])
+      .join(' ')
+      .toLowerCase();
+    expect(text).not.toContain('rendimiento diario');
+    expect(text).not.toContain('rendimientos activos');
+    expect(text).toContain('rendimientos si los activas');
+  });
 });

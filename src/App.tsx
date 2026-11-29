@@ -20,6 +20,7 @@ import { LoginFlow } from './ui/screens/LoginFlow';
 import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
+import { useShieldSync } from './ui/shield/shieldStore';
 
 type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan' | 'despues';
 
@@ -55,6 +56,15 @@ export default function App() {
     const id = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(id);
   }, [toast]);
+
+  useShieldSync({
+    callActive,
+    emergencyPaused,
+    onExpire: () => {
+      setEmergencyPaused(false);
+      setToast('La pausa preventiva terminó por tiempo.');
+    },
+  });
 
   const outOfScope = useCallback(
     (feature: string) => setToast(`${feature}: fuera del alcance de este prototipo.`),
