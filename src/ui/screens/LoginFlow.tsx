@@ -71,6 +71,7 @@ export function LoginFlow({ onLogin, onBack, onForgotCode }: LoginFlowProps) {
             </span>
           ))}
         </div>
+        <p className="pin-demo-hint">Clave de prueba: <strong>123456</strong></p>
         {error && <span className="pin-error" role="alert">Clave incorrecta. Inténtalo otra vez.</span>}
       </section>
 

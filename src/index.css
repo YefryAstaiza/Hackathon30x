@@ -465,6 +465,8 @@ input, textarea, select { font: inherit; color: inherit; }
   display: grid; place-items: center;
 }
 .pin-dot { width: 10px; height: 10px; border-radius: 50%; background: #44434a; }
+.pin-demo-hint { margin: 8px 0 0; color: #77757e; font-size: 13px; }
+.pin-demo-hint strong { color: var(--violet); font-weight: 700; }
 .pin-error { display: block; margin-top: 10px; color: #c62828; font-size: 13px; }
 .pin-forgot {
   align-self: center; margin: auto 0 clamp(8px, 2.4vh, 20px); padding: 8px; border: 0;
