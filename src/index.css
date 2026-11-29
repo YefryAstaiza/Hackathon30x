@@ -1407,3 +1407,22 @@ input, textarea, select { font: inherit; color: inherit; }
 .plan-figures > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .plan-figures strong { font-size: 17px; }
 .plan-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+
+/* Después del cobro: barra de parte del monto y etiqueta de ideas propuestas */
+.share-bar { height: 6px; border-radius: 999px; background: var(--violet-soft); overflow: hidden; }
+.share-bar > span { display: block; height: 100%; background: var(--violet); border-radius: 999px; }
+.pill-proposed { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--gray-soft); color: var(--gray-ink); border: 1px dashed var(--none-line); }
+
+/* Después del cobro: casillas que separan cada idea del paso de crecimiento */
+.info-tile { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.info-tile.accent { background: var(--violet-soft); }
+.info-tile-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* Después del cobro: tarjetas de mockups interactivos (propuestas) */
+.mock-entry { width: 100%; text-align: left; gap: 4px; padding: 12px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--card); cursor: pointer; }
+.mock-entry:hover { border-color: var(--violet); }
+
+/* Después del cobro: agente coach (burbujas) */
+.coach-row { display: flex; align-items: flex-start; gap: 8px; }
+.coach-bubble { background: var(--violet-soft); border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
+.coach-user { align-self: flex-end; max-width: 85%; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px 4px 14px 14px; padding: 8px 12px; font-size: 13px; font-weight: 500; }

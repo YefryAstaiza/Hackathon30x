@@ -18,6 +18,7 @@ export type HubId =
 
 export type ShortcutAction =
   | { type: 'expediente' }
+  | { type: 'after_collection' }
   | { type: 'hub'; hubId: HubId };
 
 export interface ShortcutItem {
@@ -190,6 +191,13 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
         icon: 'shieldCheck',
         isNew: true,
         action: { type: 'hub', hubId: 'escudo_vivo' },
+      },
+      {
+        id: 'sec-despues-del-cobro',
+        label: 'Después del cobro',
+        icon: 'coins',
+        isNew: true,
+        action: { type: 'after_collection' },
       },
     ],
   },

@@ -30,6 +30,7 @@ interface ShortcutsSheetProps {
   onNavigate: (route: SheetRoute) => void;
   onClose: () => void;
   onStartExpediente: () => void;
+  onStartAfterCollection: () => void;
   onOpenClientCheckout: (payload: PaymentLinkPayload) => void;
   onSelectHubOption: (message: string) => void;
 }
@@ -47,6 +48,7 @@ export function ShortcutsSheet({
   onNavigate,
   onClose,
   onStartExpediente,
+  onStartAfterCollection,
   onOpenClientCheckout,
   onSelectHubOption,
 }: ShortcutsSheetProps) {
@@ -119,6 +121,10 @@ export function ShortcutsSheet({
   function handleShortcutAction(action: ShortcutAction) {
     if (action.type === 'expediente') {
       onStartExpediente();
+      return;
+    }
+    if (action.type === 'after_collection') {
+      onStartAfterCollection();
       return;
     }
     onNavigate({ view: 'hub', hubId: action.hubId, fromCatalog: true });

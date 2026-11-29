@@ -12,6 +12,7 @@ import { AgentChat } from './ui/screens/AgentChat';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
+import { AfterCollection } from './ui/screens/AfterCollection';
 import { PlanCollection } from './ui/screens/PlanCollection';
 import { Profile } from './ui/screens/Profile';
 import { Notifications } from './ui/screens/Notifications';
@@ -20,7 +21,7 @@ import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
 
-type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
+type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan' | 'despues';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
@@ -74,6 +75,11 @@ export default function App() {
   const startPlan = useCallback(() => {
     setSheetRoute(null);
     setScreen('plan');
+  }, []);
+
+  const startAfterCollection = useCallback(() => {
+    setSheetRoute(null);
+    setScreen('despues');
   }, []);
 
   const openClientCheckoutInline = useCallback((payload: PaymentLinkPayload) => {
@@ -151,6 +157,7 @@ export default function App() {
           />
         )}
         {screen === 'plan' && <PlanCollection onBack={() => setScreen('inicio')} onStartCase={startExpediente} />}
+        {screen === 'despues' && <AfterCollection onBack={() => setScreen('inicio')} />}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
@@ -195,6 +202,7 @@ export default function App() {
           onNavigate={setSheetRoute}
           onClose={closeSheet}
           onStartExpediente={startExpediente}
+          onStartAfterCollection={startAfterCollection}
           onOpenClientCheckout={openClientCheckoutInline}
           onSelectHubOption={(msg) => setToast(`Seleccionado: ${msg}`)}
         />

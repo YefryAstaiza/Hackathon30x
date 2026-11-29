@@ -24,24 +24,22 @@ describe('Centralized belo shortcuts', () => {
     expect(expediente?.action).toEqual({ type: 'expediente' });
   });
 
-  it('organizes the 12 centralized shortcuts into 3 blocks of 4 items', () => {
+  it('organizes the 13 centralized shortcuts into 3 blocks (4, 4 and 5 items)', () => {
     expect(SHORTCUT_SECTIONS).toHaveLength(3);
     expect(SHORTCUT_SECTIONS.map((s) => s.title)).toEqual([
       'Cobrar y recargar',
       'Cruzar fronteras y viajar',
       'Usar y proteger tu dinero',
     ]);
-    for (const section of SHORTCUT_SECTIONS) {
-      expect(section.items).toHaveLength(4);
-    }
+    expect(SHORTCUT_SECTIONS.map((s) => s.items.length)).toEqual([4, 4, 5]);
 
     const allItems = SHORTCUT_SECTIONS.flatMap((s) => s.items);
-    expect(allItems).toHaveLength(12);
+    expect(allItems).toHaveLength(13);
     const labels = allItems.map((i) => i.label);
-    expect(new Set(labels).size).toBe(12);
+    expect(new Set(labels).size).toBe(13);
 
     const newItems = allItems.filter((i) => i.isNew).map((i) => i.label);
-    expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo']);
+    expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo', 'Después del cobro']);
   });
 
   it('maps every hub shortcut action to a valid hub definition with options', () => {
