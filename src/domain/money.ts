@@ -6,6 +6,7 @@ const CURRENCY_PATTERNS: Array<[RegExp, Currency]> = [
   [/\bUSDC\b|\bUSD\b|US\$|U\$S/i, 'USD'],
   [/\bEUR\b|€/i, 'EUR'],
   [/\bCOP\b/i, 'COP'],
+  [/\bBRL\b|\bR\$/i, 'BRL'],
 ];
 
 function detectCurrency(raw: string): Currency | null {

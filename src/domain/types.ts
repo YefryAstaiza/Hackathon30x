@@ -1,6 +1,6 @@
 export type DocKind = 'contrato' | 'factura' | 'comprobante';
 export type FieldKey = 'pagador' | 'monto' | 'fecha' | 'concepto';
-export type Currency = 'USD' | 'EUR' | 'COP';
+export type Currency = 'USD' | 'EUR' | 'COP' | 'BRL';
 
 export interface Money {
   /** Integer minor units (cents) to keep comparisons exact. */
@@ -27,7 +27,7 @@ export interface ExtractedField {
 }
 
 /** Payment rails belo publishes rules for. */
-export type Rail = 'ach' | 'fednow' | 'wire' | 'payoneer' | 'airtm' | 'sepa' | 'bre_b';
+export type Rail = 'ach' | 'fednow' | 'wire' | 'payoneer' | 'airtm' | 'sepa' | 'bre_b' | 'pix';
 
 /** Who owns the account the money came from. Chosen by the person. */
 export type PayerKind = 'empresa' | 'persona' | 'propia';

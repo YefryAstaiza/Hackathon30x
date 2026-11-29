@@ -3,6 +3,10 @@ import { normalizeName } from './normalize';
 import { RAILS, THIRD_PARTY_USD_CAP_CENTS, USD_RAILS } from './rails';
 import type { CaseDocument, FieldKey } from './types';
 
+export const SEPA_ALERT_TEXT =
+  'belo devuelve automáticamente las transferencias SEPA desde cuentas de terceros. ' +
+  'Se aceptan desde cuentas a tu nombre, pagos de nómina o cuentas de empresas.';
+
 export type AlertKind = 'tercero_desconocido' | 'sobrepago' | 'tope_terceros_usd' | 'sepa_terceros';
 
 export interface ContextAlert {
@@ -73,8 +77,7 @@ export function buildAlerts(docs: CaseDocument[]): ContextAlert[] {
       tone: 'info',
       title: 'Regla de la cuenta en euros',
       text:
-        'belo devuelve automáticamente las transferencias SEPA desde cuentas de terceros. ' +
-        'Se aceptan desde cuentas a tu nombre, pagos de nómina o cuentas de empresas.',
+        SEPA_ALERT_TEXT,
       source: RAILS.sepa.source,
     });
   }
