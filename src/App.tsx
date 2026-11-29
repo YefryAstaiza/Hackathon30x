@@ -7,14 +7,18 @@ import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
 import { PlanCollection } from './ui/screens/PlanCollection';
 import { AgentChat } from './ui/screens/AgentChat';
+import { Profile } from './ui/screens/Profile';
+import { Notifications } from './ui/screens/Notifications';
+import { LoginFlow } from './ui/screens/LoginFlow';
+import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
 
-type Screen = 'inicio' | 'ayuda' | 'chat' | 'pausa' | 'expediente' | 'plan';
+type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
-  const [screen, setScreen] = useState<Screen>('inicio');
+  const [screen, setScreen] = useState<Screen>('login');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [callActive, setCallActive] = useState(false);
@@ -65,13 +69,25 @@ export default function App() {
 
   function selectTab(tab: Tab) {
     if (tab === 'inicio') setScreen('inicio');
-    else if (tab === 'mas') setScreen('ayuda');
-    else outOfScope(tab === 'fondos' ? 'Fondos' : 'Tarjetas');
+    else setScreen('ayuda');
   }
 
   return (
     <div className="phone">
       <main className={`screen ${showNav ? 'with-nav' : ''}`} inert={isSheetOpen || undefined}>
+        {screen === 'login' && (
+          <LoginFlow
+            onLogin={() => setScreen('inicio')}
+            onBack={() => setScreen('welcome')}
+            onForgotCode={() => outOfScope('Recuperar clave')}
+          />
+        )}
+        {screen === 'welcome' && (
+          <WelcomeScreen
+            onLogin={() => setScreen('login')}
+            onCreateAccount={() => outOfScope('Crear cuenta')}
+          />
+        )}
         {screen === 'inicio' && (
           <Home
             displayCurrency={displayCurrency}
@@ -81,20 +97,26 @@ export default function App() {
             onPlan={startPlan}
             onOpenCatalog={() => setSheetRoute({ view: 'catalog' })}
             onOpenHub={openHub}
-            onHelp={() => setScreen('ayuda')}
-            onOutOfScope={outOfScope}
+            onOpenProfile={() => setScreen('perfil')}
+            onNotifications={() => setScreen('notificaciones')}
           />
         )}
         {screen === 'plan' && <PlanCollection onBack={() => setScreen('inicio')} onStartCase={startExpediente} />}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
-            onStartCase={startExpediente}
-            onPaused={() => setScreen('pausa')}
             onOutOfScope={outOfScope}
           />
         )}
         {screen === 'chat' && <AgentChat onBack={() => setScreen('inicio')} />}
+        {screen === 'perfil' && (
+          <Profile
+            onBack={() => setScreen('inicio')}
+            onLogout={() => setScreen('welcome')}
+            onOutOfScope={outOfScope}
+          />
+        )}
+        {screen === 'notificaciones' && <Notifications onBack={() => setScreen('inicio')} />}
         {screen === 'pausa' && <PausedAccount onBack={() => setScreen('ayuda')} onStartCase={startExpediente} />}
         {screen === 'expediente' && (
           <ExpedienteModule

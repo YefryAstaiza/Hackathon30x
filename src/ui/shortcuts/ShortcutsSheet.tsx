@@ -164,19 +164,19 @@ export function ShortcutsSheet({
                     <h2 className="shortcut-block-title">{section.title}</h2>
                     <span className="shortcut-block-tag">{section.profileTag}</span>
                   </div>
-                  <div className="shortcut-grid shortcut-grid-4">
+                  <div className="shortcut-grid shortcut-grid-4 catalog-shortcut-grid">
                     {section.items.map((item) => (
                       <button
                         key={item.id}
                         type="button"
-                        className="shortcut"
+                        className="shortcut catalog-shortcut"
                         onClick={() => handleShortcutAction(item.action)}
                       >
-                        <span className="shortcut-card">
-                          {item.isNew && <span className="badge-new">Nuevo</span>}
+                        <span className="shortcut-card catalog-shortcut-card">
+                          {item.isNew && <span className="badge-new catalog-shortcut-badge">Nuevo</span>}
                           <Icon name={item.icon} size={28} stroke={2} />
                         </span>
-                        <span className="shortcut-label">{item.label}</span>
+                        <span className="shortcut-label catalog-shortcut-label">{item.label}</span>
                       </button>
                     ))}
                   </div>
