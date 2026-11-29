@@ -91,7 +91,9 @@ export function SupportsView({ docs, onUpload, onUploadAll, uploadingAll, onShow
             header={
               <CardHeader kind={kind}>
                 <span className="badge badge-loaded">Cargado</span>
-                {/\.jpe?g$/i.test(doc.title) && <span className="badge badge-violet">📷 Foto</span>}
+                {(doc.attachment?.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(doc.title)) && (
+                  <span className="badge badge-violet">📷 Foto</span>
+                )}
                 {doc.rail && <span className="badge badge-violet">Riel: {RAILS[doc.rail].label}</span>}
                 {edited && <span className="badge badge-edited">Editado por ti</span>}
               </CardHeader>
@@ -108,8 +110,12 @@ export function SupportsView({ docs, onUpload, onUploadAll, uploadingAll, onShow
               ))}
             </dl>
             <div className="row" style={{ gap: 8 }}>
-              <button className="btn-outline" onClick={() => onShowSnippet(doc)}>👁️ Ver fragmento original</button>
-              <button className="btn-outline" onClick={() => onEdit(doc)}>✏️ Editar / Simular otro</button>
+              <button className="btn-outline" onClick={() => onShowSnippet(doc)}>
+                {doc.attachment ? '📎 Ver archivo adjunto' : '👁️ Ver fragmento original'}
+              </button>
+              <button className="btn-outline" onClick={() => onEdit(doc)}>
+                {doc.attachment ? '✏️ Ingresar datos' : '✏️ Editar / Simular otro'}
+              </button>
             </div>
             <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => onUpload(kind)}>🔄 Reemplazar archivo</button>
           </Collapsible>

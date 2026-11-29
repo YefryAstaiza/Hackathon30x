@@ -37,6 +37,10 @@ export interface CaseDocument {
   kind: DocKind;
   /** File name shown to the person. */
   title: string;
+  /** Original file selected in the browser; it is kept only in the current session. */
+  attachment?: File;
+  /** Browser-local URL used to open the original attachment. */
+  attachmentUrl?: string;
   /** Original text (rawSnippet). */
   text: string;
   fields: ExtractedField[];

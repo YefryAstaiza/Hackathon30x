@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { editDocument, toEditValues, type EditValues } from '../../application/editDocument';
 import { relateConcept } from '../../adapters/conceptRelator';
-import { photoFileName, type UploadSource } from '../../adapters/syntheticCases';
+import type { UploadSource } from '../../adapters/syntheticCases';
 import { FIELD_LABELS, KIND_LABELS } from '../../domain/clarifications';
 import { RAILS } from '../../domain/rails';
 import type { CaseDocument, FieldKey, Fragment, PayerKind, Rail } from '../../domain/types';
@@ -45,22 +45,54 @@ export function HowItWorksModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="✨ ¿Cómo funciona?" onClose={onClose}>
       <ol className="steps">
-        <li><strong>Revisa tus 3 soportes.</strong> El contrato, lo que le cobraste y lo que te enviaron. Leemos 4 datos de cada uno.</li>
+        <li><strong>Revisa tus 3 soportes.</strong> Adjunta el contrato, lo que cobraste y el comprobante; ingresa los datos que quieras comparar.</li>
         <li><strong>Mira tu mapa de respaldo.</strong> Te mostramos qué coincide, qué diferencia hay que revisar y qué no tiene respaldo.</li>
         <li><strong>Aclara con 1 clic y copia la nota.</strong> Pégala en el chat de soporte de belo junto con tus archivos.</li>
       </ol>
-      <div className="info-box">Esto no aprueba documentos ni desbloquea cuentas: te ayuda a ordenar tu evidencia. Solo usamos documentos de ejemplo.</div>
+      <div className="info-box">Esto no aprueba documentos ni desbloquea cuentas. Los archivos reales quedan en memoria mientras el expediente esté abierto; no se envían a un servidor y se pierden al salir o recargar. No se leen automáticamente: completa sus datos manualmente. Los casos de ejemplo usan datos sintéticos.</div>
     </Modal>
   );
 }
 
 export function SnippetModal({ doc, onClose }: { doc: CaseDocument; onClose: () => void }) {
+  const attachment = doc.attachment;
   const fragments = doc.fields.flatMap((f) => (f.fragment ? [f.fragment] : []));
+
   return (
-    <Modal title="👁️ Fragmento original" onClose={onClose}>
+    <Modal title={attachment ? '📎 Archivo adjunto' : '👁️ Fragmento original'} onClose={onClose}>
       <div className="file-name">{doc.title}</div>
-      <MarkedText text={doc.text} fragments={fragments} label={`Texto original de ${doc.title}`} />
-      <p className="tiny muted" style={{ margin: 0 }}>En amarillo, lo que se leyó para Pagador, Monto, Fecha y Servicio. Si un dato no coincide con el texto, corrígelo con “Editar”.</p>
+      {attachment ? (
+        <div className="stack">
+          <p className="small muted" style={{ margin: 0 }}>
+            El archivo está en memoria mientras el expediente esté abierto; no se envía a un servidor y se pierde al salir o recargar. La app aún no extrae automáticamente el texto ni los datos; puedes ingresarlos manualmente.
+          </p>
+          {doc.attachmentUrl && (
+            <>
+              {attachment.type.startsWith('image/') ? (
+                <img
+                  src={doc.attachmentUrl}
+                  alt={`Vista previa de ${doc.title}`}
+                  style={{ display: 'block', maxWidth: '100%', maxHeight: '45vh', objectFit: 'contain', margin: '0 auto' }}
+                />
+              ) : (
+                <iframe
+                  src={doc.attachmentUrl}
+                  title={`Vista previa de ${doc.title}`}
+                  style={{ width: '100%', height: '45vh', border: '1px solid var(--border)', borderRadius: 8 }}
+                />
+              )}
+              <a className="btn btn-primary" href={doc.attachmentUrl} download={doc.title}>
+                Descargar archivo original
+              </a>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          <MarkedText text={doc.text} fragments={fragments} label={`Texto original de ${doc.title}`} />
+          <p className="tiny muted" style={{ margin: 0 }}>En amarillo, lo que se leyó para Pagador, Monto, Fecha y Servicio. Si un dato no coincide con el texto, corrígelo con “Editar”.</p>
+        </>
+      )}
     </Modal>
   );
 }
@@ -76,8 +108,14 @@ export function CompareModal({ field, docs, onClose }: { field: FieldKey; docs: 
               <strong className="small">{KIND_LABELS[doc.kind]}</strong>
               <span className="file-name">{doc.title}</span>
             </div>
-            <MarkedText text={doc.text} fragments={f?.fragment ? [f.fragment] : []} label={`${FIELD_LABELS[field]} en ${doc.title}`} />
-            {!f && <span className="tiny muted">No se encontró este dato en el archivo.</span>}
+            {doc.attachment ? (
+              <div className="info-box">Este archivo no se leyó automáticamente. Ingresa el dato desde “Mis Soportes” para compararlo.</div>
+            ) : (
+              <>
+                <MarkedText text={doc.text} fragments={f?.fragment ? [f.fragment] : []} label={`${FIELD_LABELS[field]} en ${doc.title}`} />
+                {!f && <span className="tiny muted">No se encontró este dato en el archivo.</span>}
+              </>
+            )}
             {f?.corrected && <span className="tiny" style={{ color: 'var(--review-ink)' }}>Editado por ti: “{f.value}”</span>}
           </section>
         );
@@ -92,49 +130,88 @@ const UPLOAD_TIPS: Record<CaseDocument['kind'], string> = {
   comprobante: 'El comprobante de la transferencia: quién la envió, cuánto llegó, la fecha y, si aparece, el concepto.',
 };
 
-type UploadPhase = 'choose' | 'camera' | 'uploading' | 'reading' | 'error';
+type UploadPhase = 'choose' | 'camera' | 'uploading' | 'error';
 
 const PHOTO_TIPS = ['Buena luz, sin sombras ni reflejos', 'El documento completo dentro del marco', 'Que se lean quién paga, el monto, la fecha y el servicio'];
 
-export function UploadModal({ kind, title, exampleName, onUpload, onClose }: {
+export function UploadModal({ kind, title, onUpload, onClose }: {
   kind: CaseDocument['kind'];
   title: string;
-  exampleName: string;
-  onUpload: (from: UploadSource) => Promise<void>;
+  onUpload: (file: File) => void | Promise<void>;
   onClose: () => void;
 }) {
   const [phase, setPhase] = useState<UploadPhase>('choose');
-  const [source, setSource] = useState<UploadSource>('pdf');
-  const photoName = photoFileName(exampleName);
+  const [selectedFileName, setSelectedFileName] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  async function upload(from: UploadSource) {
-    setSource(from);
+  async function upload(file: File, from: UploadSource) {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+    if ((from === 'pdf' && !isPdf) || (from === 'foto' && !isImage)) {
+      setErrorMessage(from === 'pdf' ? 'Selecciona un archivo PDF.' : 'Selecciona una imagen válida.');
+      setPhase('error');
+      return;
+    }
+
+    setSelectedFileName(file.name);
+    setErrorMessage(null);
     setPhase('uploading');
-    await new Promise((r) => setTimeout(r, 700));
-    setPhase('reading');
     try {
-      await onUpload(from);
+      await onUpload(file);
       onClose();
-    } catch {
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo adjuntar el archivo.');
       setPhase('error');
     }
   }
 
-  const busy = phase === 'uploading' || phase === 'reading';
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>, from: UploadSource) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) void upload(file, from);
+  }
+
+  const busy = phase === 'uploading';
   return (
     <Modal title={`📎 Cargar: ${title}`} onClose={busy ? () => undefined : onClose}>
       <div className="info-box">
         <strong>¿Qué archivo sirve?</strong> {UPLOAD_TIPS[kind]}
-        <div className="tiny" style={{ marginTop: 4 }}>En la app: PDF o foto (JPG o PNG), legible y completo.</div>
+        <div className="tiny" style={{ marginTop: 4 }}>Adjunta un PDF o una imagen legible y completa.</div>
       </div>
 
       <div className="dropzone" aria-live="polite">
+        <input
+          ref={pdfInputRef}
+          type="file"
+          accept="application/pdf,.pdf"
+          hidden
+          onChange={(event) => handleFileChange(event, 'pdf')}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(event) => handleFileChange(event, 'foto')}
+        />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => handleFileChange(event, 'foto')}
+        />
         {phase === 'choose' && (
           <>
-            <strong>Prototipo: no se suben archivos reales</strong>
-            <span className="small muted">Elige cómo simular la carga del documento de ejemplo.</span>
+            <strong>Adjunta tu documento</strong>
+            <span className="small muted">Selecciona un PDF o toma una foto del documento.</span>
             <div className="upload-options">
-              <button className="upload-option" onClick={() => upload('pdf')}>
+              <button className="upload-option" onClick={() => pdfInputRef.current?.click()}>
                 <span aria-hidden="true">📄</span>
                 <strong>Subir PDF</strong>
                 <span className="tiny muted">Si tienes el archivo</span>
@@ -150,35 +227,28 @@ export function UploadModal({ kind, title, exampleName, onUpload, onClose }: {
 
         {phase === 'camera' && (
           <>
-            <div className="viewfinder" aria-label="Visor de cámara simulado">
+            <div className="viewfinder" aria-label="Indicaciones para tomar la foto">
               <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
               <div className="paper" aria-hidden="true">
                 <span style={{ width: '70%' }} /><span style={{ width: '90%' }} /><span style={{ width: '55%' }} /><span style={{ width: '80%' }} /><span style={{ width: '40%' }} />
               </div>
-              <span className="viewfinder-hint">Documento detectado ✓</span>
+              <span className="viewfinder-hint">Se abrirá la cámara de tu dispositivo</span>
             </div>
             <ul className="photo-tips">{PHOTO_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
-            <button className="btn btn-primary" style={{ fontSize: 14 }} onClick={() => upload('foto')}>📸 Tomar foto</button>
-            <button className="link small" onClick={() => upload('foto')}>🖼️ Elegir de la galería</button>
+            <button className="btn btn-primary" style={{ fontSize: 14 }} onClick={() => cameraInputRef.current?.click()}>📸 Tomar foto</button>
+            <button className="link small" onClick={() => galleryInputRef.current?.click()}>🖼️ Elegir de la galería</button>
             <button className="link small" style={{ color: 'var(--muted)' }} onClick={() => setPhase('choose')}>← Volver a las opciones</button>
           </>
         )}
 
         {phase === 'uploading' && (
-          <><span className="spinner dark" aria-hidden="true" /><strong>{source === 'foto' ? 'Subiendo foto…' : 'Subiendo archivo…'}</strong><span className="file-name">{source === 'foto' ? photoName : exampleName}</span></>
-        )}
-        {phase === 'reading' && (
-          <>
-            <span className="spinner dark" aria-hidden="true" />
-            <strong>{source === 'foto' ? 'Leyendo la foto con IA (simulada)…' : 'Leyendo los 4 datos con IA (simulada)…'}</strong>
-            <span className="small muted">Pagador, monto, fecha y servicio</span>
-          </>
+          <><span className="spinner dark" aria-hidden="true" /><strong>Adjuntando archivo…</strong><span className="file-name">{selectedFileName}</span></>
         )}
         {phase === 'error' && (
           <>
-            <strong>No pudimos leer el {source === 'foto' ? 'documento en la foto' : 'archivo'}.</strong>
-            {source === 'foto' && <span className="small muted">Intenta con más luz y el documento completo en el marco.</span>}
-            <button className="btn btn-ghost" style={{ fontSize: 14 }} onClick={() => setPhase('choose')}>Intentar de nuevo</button>
+            <strong>No pudimos adjuntar el archivo.</strong>
+            {errorMessage && <span className="small muted">{errorMessage}</span>}
+            <button className="btn btn-ghost" style={{ fontSize: 14 }} onClick={() => { setErrorMessage(null); setPhase('choose'); }}>Intentar de nuevo</button>
           </>
         )}
       </div>
@@ -199,7 +269,7 @@ export function EditModal({ doc, onSave, onClose }: { doc: CaseDocument; onSave:
   const isReceipt = doc.kind === 'comprobante';
 
   return (
-    <Modal title="✏️ Editar / Simular otro" onClose={onClose}>
+    <Modal title={doc.attachment ? '✏️ Ingresar datos' : '✏️ Editar / Simular otro'} onClose={onClose}>
       <div className="file-name">{doc.title}</div>
       <div className="field">
         <label htmlFor="ed-pagador">Pagador</label>

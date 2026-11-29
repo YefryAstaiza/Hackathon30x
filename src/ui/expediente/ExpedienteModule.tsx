@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DocumentExtractor } from '../../application/ports';
-import { type CaseId, exampleFor, loadDocument, SYNTHETIC_CASES, type UploadSource } from '../../adapters/syntheticCases';
+import { type CaseId, loadDocument, SYNTHETIC_CASES } from '../../adapters/syntheticCases';
 import { buildAlerts } from '../../domain/alerts';
 import { buildBackingMap } from '../../domain/backingMap';
 import type { ClarificationId } from '../../domain/clarifications';
@@ -36,6 +36,12 @@ export function ExpedienteModule({
   const [clarifications, setClarifications] = useState<Partial<Record<FieldKey, ClarificationId>>>({});
   const [internalCallActive, setInternalCallActive] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
+  const attachmentUrls = useRef(new Set<string>());
+
+  useEffect(() => () => {
+    attachmentUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    attachmentUrls.current.clear();
+  }, []);
 
   const docs = useMemo(() => DOC_ORDER.flatMap((k) => (docsByKind[k] ? [docsByKind[k]] : [])), [docsByKind]);
   const callActive = externalCallActive ?? internalCallActive;
@@ -45,6 +51,8 @@ export function ExpedienteModule({
   const activeCase = SYNTHETIC_CASES.find((c) => c.id === caseId)!;
 
   function selectCase(id: CaseId) {
+    attachmentUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    attachmentUrls.current.clear();
     setCaseId(id);
     setDocsByKind({});
     setClarifications({});
@@ -52,8 +60,23 @@ export function ExpedienteModule({
     setTab('soportes');
   }
 
-  async function upload(kind: DocKind, from: UploadSource) {
-    const doc = await loadDocument(caseId, kind, extractor, from);
+  function upload(kind: DocKind, file: File) {
+    const attachmentUrl = URL.createObjectURL(file);
+    const previousUrl = docsByKind[kind]?.attachmentUrl;
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+      attachmentUrls.current.delete(previousUrl);
+    }
+    attachmentUrls.current.add(attachmentUrl);
+    const doc: CaseDocument = {
+      id: `${caseId}-${kind}-${Date.now()}`,
+      kind,
+      title: file.name,
+      attachment: file,
+      attachmentUrl,
+      text: '',
+      fields: [],
+    };
     setDocsByKind((all) => ({ ...all, [kind]: doc }));
   }
 
@@ -161,8 +184,7 @@ export function ExpedienteModule({
         <UploadModal
           kind={modal.kind}
           title={CARDS[modal.kind].title.replace(/^\d\.\s*/, '')}
-          exampleName={exampleFor(caseId, modal.kind)?.title ?? 'documento de ejemplo'}
-          onUpload={(from) => upload(modal.kind, from)}
+          onUpload={(file) => upload(modal.kind, file)}
           onClose={() => setModal(null)}
         />
       )}
