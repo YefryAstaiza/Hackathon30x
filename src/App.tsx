@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SyntheticExtractor } from './adapters/syntheticExtractor';
 import {
   buildPaymentLinkUrl,
@@ -6,6 +6,7 @@ import {
   type PaymentLinkPayload,
 } from './domain/paymentLink';
 import { BottomNav, type Tab } from './ui/BottomNav';
+import { CallSimulationOverlay } from './ui/call/CallSimulationOverlay';
 import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
 import { ClientCheckoutScreen } from './ui/paymentLink/ClientCheckoutScreen';
 import { AgentChat } from './ui/screens/AgentChat';
@@ -21,6 +22,13 @@ import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
 import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
 
 type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
+type CallPhase = 'off' | 'incoming' | 'active';
+
+interface IncomingRingtone {
+  context: AudioContext;
+  oscillator: OscillatorNode;
+  intervalId: number;
+}
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
@@ -36,7 +44,10 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('login');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
-  const [callActive, setCallActive] = useState(false);
+  const [callPhase, setCallPhase] = useState<CallPhase>('off');
+  const [signalNotice, setSignalNotice] = useState<string | null>(null);
+  const incomingRingtone = useRef<IncomingRingtone | null>(null);
+  const vibrationActive = useRef(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -54,6 +65,97 @@ export default function App() {
     const id = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(id);
   }, [toast]);
+
+  const stopIncomingSignals = useCallback(() => {
+    const ringtone = incomingRingtone.current;
+    incomingRingtone.current = null;
+    if (ringtone) {
+      window.clearInterval(ringtone.intervalId);
+      ringtone.oscillator.stop();
+      void ringtone.context.close();
+    }
+    if (vibrationActive.current && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(0);
+      vibrationActive.current = false;
+    }
+  }, []);
+
+  const startIncomingSignals = useCallback(() => {
+    setSignalNotice(null);
+    if (typeof navigator.vibrate === 'function') {
+      try {
+        vibrationActive.current = navigator.vibrate([350, 180, 350, 900]);
+      } catch {
+        setSignalNotice('El navegador no permitió vibrar; la simulación visual sigue disponible.');
+      }
+    }
+
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) {
+      setSignalNotice('El sonido no está disponible en este navegador; la llamada se simula en pantalla.');
+      return;
+    }
+
+    let context: AudioContext | undefined;
+    try {
+      const audioContext = new AudioContextConstructor();
+      context = audioContext;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 440;
+      gain.gain.value = 0;
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start();
+
+      const ringOnce = () => {
+        const now = audioContext.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.03);
+        gain.gain.setValueAtTime(0.07, now + 0.28);
+        gain.gain.linearRampToValueAtTime(0, now + 0.42);
+        oscillator.frequency.setValueAtTime(440, now);
+        oscillator.frequency.setValueAtTime(480, now + 0.21);
+      };
+      ringOnce();
+      const intervalId = window.setInterval(ringOnce, 1500);
+      incomingRingtone.current = { context: audioContext, oscillator, intervalId };
+      void audioContext.resume().catch(() => {
+        stopIncomingSignals();
+        setSignalNotice('El navegador bloqueó el tono; puedes responder o rechazar la llamada simulada.');
+      });
+    } catch {
+      if (context && context.state !== 'closed') void context.close();
+      setSignalNotice('No se pudo reproducir el tono; la llamada se simula en pantalla.');
+    }
+  }, [stopIncomingSignals]);
+
+  const toggleCall = useCallback(() => {
+    if (callPhase === 'off') {
+      setCallPhase('incoming');
+      startIncomingSignals();
+      return;
+    }
+    stopIncomingSignals();
+    setSignalNotice(null);
+    setCallPhase('off');
+  }, [callPhase, startIncomingSignals, stopIncomingSignals]);
+
+  const answerCall = useCallback(() => {
+    stopIncomingSignals();
+    setSignalNotice(null);
+    setCallPhase('active');
+  }, [stopIncomingSignals]);
+
+  const endCall = useCallback(() => {
+    stopIncomingSignals();
+    setSignalNotice(null);
+    setCallPhase('off');
+  }, [stopIncomingSignals]);
+
+  useEffect(() => () => stopIncomingSignals(), [stopIncomingSignals]);
 
   const outOfScope = useCallback(
     (feature: string) => setToast(`${feature}: fuera del alcance de este prototipo.`),
@@ -115,6 +217,7 @@ export default function App() {
 
   const showNav = screen === 'inicio';
   const isSheetOpen = sheetRoute !== null;
+  const callActive = callPhase !== 'off';
 
   function selectTab(tab: Tab) {
     if (tab === 'inicio') setScreen('inicio');
@@ -123,7 +226,7 @@ export default function App() {
 
   return (
     <div className="phone">
-      <main className={`screen ${showNav ? 'with-nav' : ''}`} inert={isSheetOpen || undefined}>
+      <main className={`screen ${showNav ? 'with-nav' : ''}`} inert={isSheetOpen || callActive || undefined}>
         {screen === 'login' && (
           <LoginFlow
             onLogin={() => setScreen('inicio')}
@@ -172,13 +275,13 @@ export default function App() {
             extractor={extractor}
             onBack={() => setScreen('inicio')}
             callActive={callActive}
-            onToggleCall={() => setCallActive((v) => !v)}
+            onToggleCall={toggleCall}
           />
         )}
       </main>
 
       {showNav && (
-        <div inert={isSheetOpen || undefined}>
+        <div inert={isSheetOpen || callActive || undefined}>
           <BottomNav active="inicio" onSelect={selectTab} onQr={() => setScreen('chat')} />
         </div>
       )}
@@ -190,13 +293,23 @@ export default function App() {
           callActive={callActive}
           emergencyPaused={emergencyPaused}
           onSelectCurrency={setDisplayCurrency}
-          onToggleCall={() => setCallActive((v) => !v)}
+          onToggleCall={toggleCall}
           onToggleEmergencyPause={toggleEmergencyPause}
           onNavigate={setSheetRoute}
           onClose={closeSheet}
           onStartExpediente={startExpediente}
           onOpenClientCheckout={openClientCheckoutInline}
           onSelectHubOption={(msg) => setToast(`Seleccionado: ${msg}`)}
+        />
+      )}
+
+      {callPhase !== 'off' && (
+        <CallSimulationOverlay
+          phase={callPhase}
+          signalNotice={signalNotice}
+          onAnswer={answerCall}
+          onDecline={endCall}
+          onHangUp={endCall}
         />
       )}
 

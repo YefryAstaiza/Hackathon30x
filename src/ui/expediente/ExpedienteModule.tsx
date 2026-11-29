@@ -129,7 +129,7 @@ export function ExpedienteModule({
       {callActive && (
         <div className="alert-box" role="alert">
           <strong>📞 Estás en una llamada.</strong> belo jamás te llamará ni te escribirá por WhatsApp. Si alguien al teléfono te pide mover, devolver o reenviar dinero, corta y escribe a soporte desde la app.
-          <p className="tiny" style={{ margin: '6px 0 0' }}>Simulación para la demo. En la app nativa, esta alerta podría activarse al detectar una llamada en curso (propuesta).</p>
+          <p className="tiny" style={{ margin: '6px 0 0' }}>Simulación de llamada entrante para esta demo; no es una llamada telefónica real.</p>
         </div>
       )}
 
