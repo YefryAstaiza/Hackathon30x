@@ -37,6 +37,8 @@ import {
   TOPUP_FLOW_TITLES,
   TopUpFundsView,
 } from '../topUp/TopUpFundsView';
+import { TravelerFlow } from '../traveler/TravelerFlow';
+import type { TravelerFlowId } from '../../domain/travelerDemo';
 import {
   DISPLAY_CURRENCIES,
   type DisplayCurrencyId,
@@ -58,6 +60,7 @@ export type SheetRoute =
   | { view: 'receive_abroad'; flow: ReceiveAbroadFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'top_up'; flow: TopUpFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'client_charge'; flow: ClientChargeFlowId; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'traveler'; flow: TravelerFlowId; fromCatalog: boolean }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
@@ -73,6 +76,7 @@ interface ShortcutsSheetProps {
   onSelectCurrency: (currency: DisplayCurrencyId) => void;
   onPullFunds: (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => void;
   onCreditFunds: (creditedUsdtCents: number, sourceLabel: string) => void;
+  onTravelerPurchaseComplete: () => void;
   onRecordClientCharge: (record: ChargeRecord) => void;
   onResetExternalBalance: (platform: 'payoneer' | 'airtm') => void;
   onToggleCall: () => void;
@@ -99,6 +103,7 @@ export function ShortcutsSheet({
   onSelectCurrency,
   onPullFunds,
   onCreditFunds,
+  onTravelerPurchaseComplete,
   onRecordClientCharge,
   onResetExternalBalance,
   onToggleCall,
@@ -161,7 +166,9 @@ export function ShortcutsSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (
+      if (route.view === 'traveler') {
+        onNavigate({ view: 'hub', hubId: 'modo_viajero', fromCatalog: route.fromCatalog });
+      } else if (
         (route.view === 'savings' ||
           route.view === 'auto_buy' ||
           route.view === 'exchange' ||
@@ -251,10 +258,20 @@ export function ShortcutsSheet({
       onNavigate({ view: 'gift_cards', optionId: option.id, fromHub: hub.id, fromCatalog });
       return;
     }
-    if (hub.id === 'modo_viajero' && option.id === 'uber_travel') {
-      // Same flow as the Gift Cards hub, opened on the Transporte category.
-      onNavigate({ view: 'gift_cards', optionId: 'gc_uber', fromHub: hub.id, fromCatalog });
-      return;
+    if (hub.id === 'modo_viajero') {
+      if (option.id === 'esim_global') {
+        onNavigate({ view: 'traveler', flow: 'esim', fromCatalog });
+        return;
+      }
+      if (option.id === 'belo_travel') {
+        onNavigate({ view: 'traveler', flow: 'hotel', fromCatalog });
+        return;
+      }
+      if (option.id === 'uber_travel') {
+        // Same flow as the Gift Cards hub, opened on the Transporte category.
+        onNavigate({ view: 'gift_cards', optionId: 'gc_uber', fromHub: hub.id, fromCatalog });
+        return;
+      }
     }
     if (hub.id === 'cambiar_orden') {
       onNavigate({ view: option.id === 'intercambiar' ? 'exchange' : 'payment_order', fromHub: hub.id, fromCatalog });
@@ -709,6 +726,53 @@ export function ShortcutsSheet({
                 }
                 onStartExpediente={onStartExpediente}
                 onGoHome={requestClose}
+              />
+            </div>
+          </>
+        )}
+
+        {route.view === 'traveler' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <span className="hub-header-icon">
+                  <Icon name={route.flow === 'esim' ? 'smartphoneNfc' : 'bed'} size={24} stroke={2} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h1 id={titleId} className="sheet-title">
+                    {route.flow === 'esim' ? 'Comprar eSIM' : 'Hospedajes'}
+                  </h1>
+                  <span className="hub-consolidated-tag">Compra de ejemplo · Simulación</span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar Modo Viajero"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+            <div className="sheet-scroll">
+              <TravelerFlow
+                key={route.flow}
+                flow={route.flow}
+                displayCurrency={displayCurrency}
+                availableBalanceUsdtCents={availableBalanceUsdtCents}
+                onBackToHub={() =>
+                  onNavigate({ view: 'hub', hubId: 'modo_viajero', fromCatalog: route.fromCatalog })
+                }
+                onGoToTopUp={() =>
+                  onNavigate({
+                    view: 'top_up',
+                    flow: 'usdt',
+                    fromHub: 'modo_viajero',
+                    fromCatalog: route.fromCatalog,
+                  })
+                }
+                onPurchaseComplete={onTravelerPurchaseComplete}
               />
             </div>
           </>

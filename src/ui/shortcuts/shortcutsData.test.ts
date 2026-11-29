@@ -66,7 +66,7 @@ describe('Centralized belo shortcuts', () => {
     expect(HUB_DEFINITIONS.giro_global.protectsOnCall).toBe(true);
     expect(HUB_DEFINITIONS.modo_viajero.options.map((o) => o.title)).toEqual([
       'Comprar eSIM',
-      'Hospedajes 60% OFF (belo Travel)',
+      'Hospedajes',
       'Gift Card Transporte',
     ]);
   });
