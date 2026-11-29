@@ -190,7 +190,6 @@ export function CryptoTransferFlow({
     [],
   );
 
-  const activeOption = options.find((option) => option.id === selectedOptionId);
   const selectedContact = BELOTAG_CONTACTS.find((contact) => contact.id === selectedBelotagId) ?? null;
   const selectedUsdtRecipient = USDT_RECIPIENTS.find((recipient) => recipient.id === selectedRecipientId) ?? null;
   const selectedBtcRecipient = BTC_RECIPIENTS.find((recipient) => recipient.id === selectedRecipientId) ?? null;
@@ -244,10 +243,13 @@ export function CryptoTransferFlow({
     setQuote(null);
   }
 
-  function continueFromSelection() {
-    if (!selectedOptionId || pendingTransfer) return;
+  function selectTransferOption(optionId: string) {
+    const option = getOptionId(optionId);
+    if (!option || pendingTransfer) return;
     clearDraft();
-    if (selectedOptionId === 'btc_send') setStep('btc-method');
+    setSelectedOptionId(option);
+    setBtcMethod(null);
+    if (option === 'btc_send') setStep('btc-method');
     else setStep('recipient');
   }
 
@@ -643,10 +645,7 @@ export function CryptoTransferFlow({
                       className="hub-option-card"
                       aria-pressed={isSelected}
                       disabled={Boolean(pendingTransfer)}
-                      onClick={() => {
-                        setSelectedOptionId(getOptionId(option.id));
-                        setFlowError(null);
-                      }}
+                      onClick={() => selectTransferOption(option.id)}
                     >
                       <span className="hub-option-icon"><Icon name={option.icon} size={24} stroke={2} /></span>
                       <span className="hub-option-body">
@@ -661,15 +660,7 @@ export function CryptoTransferFlow({
                   );
                 })}
               </div>
-              <div className="crypto-transfer-actions crypto-transfer-review-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={!activeOption || Boolean(pendingTransfer)}
-                  onClick={continueFromSelection}
-                >
-                  {activeOption ? `Continuar con ${activeOption.title}` : 'Elige una opción para continuar'}
-                </button>
+              <div className="crypto-transfer-actions">
                 <button type="button" className="crypto-transfer-history-link" onClick={() => openHistory('select')}>
                   Ver historial
                 </button>
@@ -816,7 +807,7 @@ export function CryptoTransferFlow({
                   })}
                 </div>
               )}
-              <div className="crypto-transfer-actions">
+              <div className="crypto-transfer-actions crypto-transfer-review-actions">
                 <button
                   type="button"
                   className="btn btn-primary"
