@@ -6,7 +6,7 @@
 
 **Prototipo móvil que muestra, antes de enviar soportes, qué dato declarado está respaldado por evidencia y cuál no.**
 
-[Ver demo](#) · [Repositorio](https://github.com/YefryAstaiza/Hackathon30x) · [Reportar un problema](https://github.com/YefryAstaiza/Hackathon30x/issues)
+[Ver demo](https://beloclaro.netlify.app) · [Repositorio](https://github.com/YefryAstaiza/Hackathon30x) · [Pitch](https://github.com/YefryAstaiza/Hackathon30x/issues)
 
 ![Estado](https://img.shields.io/badge/estado-prototipo-orange)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
