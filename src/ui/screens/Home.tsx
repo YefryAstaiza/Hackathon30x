@@ -10,8 +10,8 @@ import {
 } from '../shortcuts/shortcutsData';
 
 interface HomeProps {
-  balanceUsdtCents: number;
   displayCurrency: DisplayCurrencyId;
+  availableBalanceUsdtCents: number;
   emergencyPaused: boolean;
   onOpenCurrencySelector: () => void;
   onStartCase: () => void;
@@ -23,8 +23,8 @@ interface HomeProps {
 }
 
 export function Home({
-  balanceUsdtCents,
   displayCurrency,
+  availableBalanceUsdtCents,
   emergencyPaused,
   onOpenCurrencySelector,
   onStartCase,
@@ -37,8 +37,8 @@ export function Home({
   const [hidden, setHidden] = useState(false);
 
   const currency = getDisplayCurrency(displayCurrency);
-  const formattedBalance = formatDisplayAmount(balanceUsdtCents, currency.ratePerUsdt);
-  const formattedBaseUsdt = formatDisplayAmount(balanceUsdtCents, 1);
+  const formattedBalance = formatDisplayAmount(availableBalanceUsdtCents, currency.ratePerUsdt);
+  const formattedUsdtBalance = formatDisplayAmount(availableBalanceUsdtCents, 1);
   const isCompactAmount = !hidden && formattedBalance.length >= 11;
 
   function handleShortcut(action: ShortcutAction) {
@@ -106,7 +106,7 @@ export function Home({
           </div>
           {!hidden && displayCurrency !== 'usdt' && (
             <span className="tiny muted">
-              Equivalente aprox. de {formattedBaseUsdt} USD₮ · Sin convertir tus fondos
+              Equivalente aprox. de {formattedUsdtBalance} USD₮ · Saldo de referencia
             </span>
           )}
         </div>

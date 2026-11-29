@@ -28,6 +28,7 @@ import { ShieldStatusCard } from '../shield/ShieldStatusCard';
 import type { ShieldSection } from '../shield/types';
 import { SavingsSheet } from '../savings/SavingsSheet';
 import { LatamPaymentFlow } from './LatamPaymentFlow';
+import { CryptoTransferFlow } from './CryptoTransferFlow';
 import {
   RECEIVE_FLOW_TITLES,
   ReceiveAbroadView,
@@ -65,6 +66,8 @@ interface ShortcutsSheetProps {
   externalBalances: { payoneer: number; airtm: number };
   chargeHistory: ChargeRecord[];
   displayCurrency: DisplayCurrencyId;
+  availableBalanceUsdtCents: number;
+  onAccountBalanceDebitChange: (debitCents: number) => void;
   callActive: boolean;
   emergencyPaused: boolean;
   onSelectCurrency: (currency: DisplayCurrencyId) => void;
@@ -89,6 +92,8 @@ export function ShortcutsSheet({
   externalBalances,
   chargeHistory,
   displayCurrency,
+  availableBalanceUsdtCents,
+  onAccountBalanceDebitChange,
   callActive,
   emergencyPaused,
   onSelectCurrency,
@@ -337,7 +342,7 @@ export function ShortcutsSheet({
               <div className="notice notice-violet" style={{ padding: '10px 12px' }}>
                 <Icon name="shieldCheck" size={18} stroke={2} />
                 <span>
-                  Solo cambia en qué moneda lees tu saldo total (<strong>{formatDisplayAmount(balanceUsdtCents, 1)} USD₮</strong>). Tus fondos reales no se convierten ni tienen costo.
+                  Solo cambia la moneda en la que ves tu saldo disponible.
                 </span>
               </div>
 
@@ -351,7 +356,7 @@ export function ShortcutsSheet({
                   <h2 className="shortcut-block-title" style={{ padding: '0 2px' }}>{grp.label}</h2>
                   {DISPLAY_CURRENCIES.filter((c) => c.group === grp.key).map((c) => {
                     const isSelected = c.id === displayCurrency;
-                    const preview = formatDisplayAmount(balanceUsdtCents, c.ratePerUsdt);
+                    const preview = formatDisplayAmount(availableBalanceUsdtCents, c.ratePerUsdt);
                     return (
                       <button
                         key={c.id}
@@ -743,6 +748,13 @@ export function ShortcutsSheet({
             <div className="sheet-scroll stack" style={{ gap: 12 }}>
               {hub.id === 'pagar_latam' ? (
                 <LatamPaymentFlow options={hub.options} onClose={requestClose} />
+              ) : hub.id === 'enviar_cripto' ? (
+                <CryptoTransferFlow
+                  options={hub.options}
+                  onClose={requestClose}
+                  availableBalanceUsdtCents={availableBalanceUsdtCents}
+                  onAccountBalanceDebitChange={onAccountBalanceDebitChange}
+                />
               ) : (
                 <>
               <p className="hub-description">{hub.description}</p>

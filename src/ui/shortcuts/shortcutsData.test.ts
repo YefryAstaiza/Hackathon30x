@@ -84,6 +84,24 @@ describe('Centralized belo shortcuts', () => {
     expect(latamHub.options.find((option) => option.id === 'pix_brasil')?.subtitle).toContain('llave de ejemplo');
   });
 
+  it('uses neutral copy without repeated simulation labels for crypto transfers', () => {
+    const cryptoHub = HUB_DEFINITIONS.enviar_cripto;
+    const copy = [
+      cryptoHub.consolidatedBadge,
+      cryptoHub.description,
+      ...cryptoHub.options.flatMap((option) => [option.title, option.subtitle, option.meta ?? '']),
+    ].join(' ');
+
+    expect(cryptoHub.options.map((option) => option.id)).toEqual([
+      'belotag_send',
+      'usdt_send',
+      'btc_send',
+    ]);
+    expect(copy).not.toMatch(/0% comisión|inmediato|instantánea|en segundos|gratis|selector inteligente de red/i);
+    expect(copy).not.toContain('Simulación');
+    expect(copy).toContain('No conecta billeteras ni blockchains');
+  });
+
   it('formats display currencies cleanly from the 1.728,00 USD₮ base balance', () => {
     expect(DISPLAY_CURRENCIES.map((c) => c.code)).toEqual([
       'USD₮',
