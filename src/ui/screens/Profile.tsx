@@ -2,6 +2,7 @@ import { Icon } from '../Icon';
 
 interface ProfileProps {
   onBack: () => void;
+  onLogout: () => void;
   onOutOfScope: (feature: string) => void;
 }
 
@@ -11,7 +12,7 @@ const PROFILE_OPTIONS = [
   { label: 'Ajustes de la aplicación', icon: 'settings' as const },
 ];
 
-export function Profile({ onBack, onOutOfScope }: ProfileProps) {
+export function Profile({ onBack, onLogout, onOutOfScope }: ProfileProps) {
   return (
     <div className="profile-screen">
       <header className="profile-header">
@@ -42,7 +43,7 @@ export function Profile({ onBack, onOutOfScope }: ProfileProps) {
         ))}
       </section>
 
-      <button className="profile-logout" onClick={() => onOutOfScope('Cerrar sesión')}>Cerrar sesión</button>
+      <button className="profile-logout" onClick={onLogout}>Cerrar sesión</button>
       <p className="profile-version">Versión 7.26.0 R1</p>
     </div>
   );
