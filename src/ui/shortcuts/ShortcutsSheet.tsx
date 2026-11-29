@@ -297,6 +297,20 @@ export function ShortcutsSheet({
         return;
       }
     }
+    if (hub.id === 'giro_global') {
+      const flow =
+        option.id === 'sepa_eur'
+          ? 'sepa'
+          : option.id === 'bolivares'
+            ? 'bolivares'
+            : option.id === 'latam_50'
+              ? 'latam'
+              : null;
+      if (flow) {
+        onNavigate({ view: 'global_transfer', flow, fromCatalog });
+        return;
+      }
+    }
     if (hub.id === 'cambiar_orden') {
       onNavigate({ view: option.id === 'intercambiar' ? 'exchange' : 'payment_order', fromHub: hub.id, fromCatalog });
       return;
@@ -1100,19 +1114,6 @@ export function ShortcutsSheet({
                       Ver los 12 atajos organizados →
                     </button>
                   )}
-                </div>
-              )}
-
-              {hub.id === 'giro_global' && !route.fromCatalog && (
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button
-                    type="button"
-                    className="link small"
-                    style={{ padding: '4px 8px' }}
-                    onClick={() => onNavigate({ view: 'catalog' })}
-                  >
-                    Ver los 12 atajos organizados →
-                  </button>
                 </div>
               )}
                 </>
