@@ -31,6 +31,23 @@ describe('buildSupportNote', () => {
     expect(note).toContain('  Aclaración: El comprobante no muestra el campo Memo');
   });
 
+  it('clarifies that real attachments are not extracted automatically', () => {
+    const docsWithAttachment = docs.map((doc, index) => ({
+      ...doc,
+      fields: [],
+      ...(index === 0 ? { attachment: new File([], 'real.pdf', { type: 'application/pdf' }) } : {}),
+    }));
+    const result = buildSupportNote({
+      docs: docsWithAttachment,
+      rows: buildBackingMap(docsWithAttachment),
+      clarifications: {},
+    });
+
+    expect(result).toContain('el contenido de los archivos reales no se extrajo automáticamente');
+    expect(result).toContain('adjunta los archivos por separado');
+    expect(result).toContain('datos pendientes de ingresar; los archivos reales no se leyeron automáticamente');
+  });
+
   it('never uses forbidden approval language', () => {
     expect(note.toLowerCase()).not.toMatch(/aprobad|válid|valid|probabilidad/);
   });

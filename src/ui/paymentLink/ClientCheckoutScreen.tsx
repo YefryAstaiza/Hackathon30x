@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ChargeRecord } from '../../domain/clientCharges';
 import {
   convertLinkAmountCents,
   formatLinkMoney,
@@ -12,6 +13,7 @@ import { Icon } from '../Icon';
 interface ClientCheckoutScreenProps {
   payload: PaymentLinkPayload;
   onBackToApp?: () => void;
+  onPaymentCompleted?: (record: ChargeRecord) => void;
 }
 
 type CheckoutStep = 'method' | 'details' | 'receipt';
@@ -33,7 +35,11 @@ function formatTimer(seconds: number): string {
   return `00:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function ClientCheckoutScreen({ payload, onBackToApp }: ClientCheckoutScreenProps) {
+export function ClientCheckoutScreen({
+  payload,
+  onBackToApp,
+  onPaymentCompleted,
+}: ClientCheckoutScreenProps) {
   const formId = useId();
   const termsRef = useRef<HTMLInputElement>(null);
   const step2HeadingRef = useRef<HTMLHeadingElement>(null);
@@ -153,6 +159,19 @@ export function ClientCheckoutScreen({ payload, onBackToApp }: ClientCheckoutScr
 
     setSubmitting(true);
     const code = `BELO-${String(((payload.amountCents + convertedCents) % 90000) + 10000)}`;
+    const creditedUsdtCents = convertLinkAmountCents(payload.amountCents, payload.currency, 'USDT');
+    onPaymentCompleted?.({
+      id: `chg-${Date.now()}`,
+      refCode: code,
+      channel: 'link',
+      dateLabel: 'Hoy · Ahora mismo',
+      payerName: payerName.trim(),
+      payerDoc: docId.trim(),
+      concept: payload.concept,
+      methodLabel: `Link · ${selectedProvider.name}${selectedBank ? ` (${selectedBank})` : ''}`,
+      paidDisplay: formattedPayerTotal,
+      creditedUsdtCents,
+    });
     setPaidRef(code);
     setSubmitting(false);
     setStep('receipt');

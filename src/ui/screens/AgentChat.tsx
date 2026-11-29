@@ -110,11 +110,6 @@ export function AgentChat({ onBack }: AgentChatProps) {
         </form>
       )}
 
-      <nav className="support-system-nav" aria-label="Navegación del sistema">
-        <span aria-hidden="true">◁</span>
-        <span aria-hidden="true">○</span>
-        <span aria-hidden="true">☰</span>
-      </nav>
     </div>
   );
 }

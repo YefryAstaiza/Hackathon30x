@@ -18,10 +18,11 @@ interface Props {
   onCompare: (field: FieldKey) => void;
 }
 
-function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
+function MapRow({ row, alerts, chosen, hasLocalAttachments, onClarify, onCompare }: {
   row: BackingRow;
   alerts: ContextAlert[];
   chosen?: ClarificationId;
+  hasLocalAttachments: boolean;
   onClarify: (id: ClarificationId | undefined) => void;
   onCompare: () => void;
 }) {
@@ -86,7 +87,9 @@ function MapRow({ row, alerts, chosen, onClarify, onCompare }: {
         </div>
       ))}
 
-      <button className="btn-outline" onClick={onCompare}>🔗 Ver fragmento original en los 3 archivos</button>
+      <button className="btn-outline" onClick={onCompare}>
+        {hasLocalAttachments ? '🔗 Ver los datos de los 3 archivos' : '🔗 Ver fragmento original en los 3 archivos'}
+      </button>
 
       {row.status !== 'coincide' && (
         <div className="stack" style={{ gap: 6 }}>
@@ -116,6 +119,7 @@ export function MapView({ docs, rows, alerts, clarifications, onClarify, onCompa
   const [copied, setCopied] = useState<'idle' | 'ok' | 'error'>('idle');
   const note = buildSupportNote({ docs, rows, clarifications });
   const count = (s: BackingStatus) => rows.filter((r) => r.status === s).length;
+  const hasLocalAttachments = docs.some((doc) => doc.attachment);
 
   async function copy() {
     try {
@@ -131,7 +135,9 @@ export function MapView({ docs, rows, alerts, clarifications, onClarify, onCompa
       <div className="split-chips" aria-label="Quién hace qué">
         <div className="split-chip">🧠 <strong>IA semántica</strong> (simulada en el prototipo): une conceptos escritos distinto (cuenta de cobro ↔ factura / invoice).</div>
         <div className="split-chip">⚙️ <strong>Código determinista</strong>: compara montos, fechas y reglas de los rieles de belo con exactitud.</div>
-        <div className="split-chip">👤 <strong>Persona en control</strong>: ve siempre el fragmento original y explica diferencias con 1 clic.</div>
+        <div className="split-chip">
+          👤 <strong>Persona en control</strong>: {hasLocalAttachments ? 'abre los archivos y completa manualmente los datos que quiera comparar.' : 've siempre el fragmento original y explica diferencias con 1 clic.'}
+        </div>
       </div>
 
       <div className="summary" aria-label="Resumen del mapa">
@@ -140,12 +146,19 @@ export function MapView({ docs, rows, alerts, clarifications, onClarify, onCompa
         <div className="st-sin_respaldo"><strong>{count('sin_respaldo')}</strong>Sin respaldo</div>
       </div>
 
+      {hasLocalAttachments && (
+        <div className="info-box" role="note">
+          Los archivos reales quedan en memoria mientras el expediente esté abierto; no se leen automáticamente y se pierden al salir o recargar. Completa sus datos en “Mis Soportes” para compararlos. “Sin respaldo” indica que falta ingresar un dato; no significa que el archivo se haya analizado.
+        </div>
+      )}
+
       {rows.map((row) => (
         <MapRow
           key={row.field}
           row={row}
           alerts={alerts.filter((a) => a.field === row.field)}
           chosen={clarifications[row.field]}
+          hasLocalAttachments={hasLocalAttachments}
           onClarify={(id) => onClarify(row.field, id)}
           onCompare={() => onCompare(row.field)}
         />

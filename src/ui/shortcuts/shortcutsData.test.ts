@@ -40,6 +40,13 @@ describe('Centralized belo shortcuts', () => {
 
     const newItems = allItems.filter((i) => i.isNew).map((i) => i.label);
     expect(newItems).toEqual(['Expediente de cobro', 'Escudo en vivo', 'Después del cobro']);
+
+    expect(SHORTCUT_SECTIONS[0].items.map((i) => i.label)).toEqual([
+      'Expediente de cobro',
+      'Recibir del exterior',
+      'Recargar fondos',
+      'Cobrar a clientes',
+    ]);
   });
 
   it('maps every hub shortcut action to a valid hub definition with options', () => {
@@ -62,6 +69,19 @@ describe('Centralized belo shortcuts', () => {
       'Hospedajes 60% OFF (belo Travel)',
       'Gift Card Uber',
     ]);
+  });
+
+  it('describes LATAM payments as a fictional demo without outdated universal-payment claims', () => {
+    const latamHub = HUB_DEFINITIONS.pagar_latam;
+    const copy = [
+      latamHub.consolidatedBadge,
+      latamHub.description,
+      ...latamHub.options.flatMap((option) => [option.title, option.subtitle, option.meta ?? '']),
+    ].join(' ');
+
+    expect(copy).not.toMatch(/cualquier QR|toda la región|Conversión instantánea|Unifica 3 medios|USD₮|CPF, CNPJ/i);
+    expect(latamHub.options.find((option) => option.id === 'belo_air')?.meta).toBe('Simulación NFC');
+    expect(latamHub.options.find((option) => option.id === 'pix_brasil')?.subtitle).toContain('llave de ejemplo');
   });
 
   it('formats display currencies cleanly from the 1.728,00 USD₮ base balance', () => {
