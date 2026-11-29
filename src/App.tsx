@@ -13,6 +13,10 @@ import {
   getCryptoAccountBalanceDebitCents,
   readCryptoTransferState,
 } from './domain/cryptoTransferDemo';
+import {
+  getTravelerAccountBalanceDebitCents,
+  readTravelerDemoState,
+} from './domain/travelerDemo';
 import { BottomNav, type Tab } from './ui/BottomNav';
 import { CallSimulationOverlay } from './ui/call/CallSimulationOverlay';
 import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
@@ -72,8 +76,26 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const updateAvailableBalanceFromDebit = useCallback((debitCents: number) => {
-    setAvailableBalanceUsdtCents(Math.max(0, BASE_BALANCE_USDT_CENTS - debitCents));
-  }, []);
+    try {
+      const travelerDebit = getTravelerAccountBalanceDebitCents(
+        readTravelerDemoState(window.localStorage),
+      );
+      setAvailableBalanceUsdtCents(
+        Math.max(0, balanceUsdtCents - debitCents - travelerDebit),
+      );
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'No se pudo actualizar el saldo disponible.');
+    }
+  }, [balanceUsdtCents]);
+
+  const handleTravelerPurchaseComplete = useCallback(() => {
+    try {
+      const cryptoState = readCryptoTransferState(window.localStorage);
+      updateAvailableBalanceFromDebit(getCryptoAccountBalanceDebitCents(cryptoState));
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'No se pudo actualizar el saldo disponible.');
+    }
+  }, [updateAvailableBalanceFromDebit]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -93,8 +115,14 @@ export default function App() {
   useEffect(() => {
     try {
       const state = readCryptoTransferState(window.localStorage);
+      const travelerState = readTravelerDemoState(window.localStorage);
       setAvailableBalanceUsdtCents(
-        Math.max(0, BASE_BALANCE_USDT_CENTS - getCryptoAccountBalanceDebitCents(state)),
+        Math.max(
+          0,
+          balanceUsdtCents -
+            getCryptoAccountBalanceDebitCents(state) -
+            getTravelerAccountBalanceDebitCents(travelerState),
+        ),
       );
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'No se pudo actualizar el saldo disponible de ejemplo.');
@@ -232,6 +260,7 @@ export default function App() {
         [platform]: Math.max(0, prev[platform] - grossCents),
       }));
       setBalanceUsdtCents((prev) => prev + netCents);
+      setAvailableBalanceUsdtCents((prev) => prev + netCents);
       setToast(`+ ${formatDisplayAmount(netCents, 1)} USD₮ sumados a tus Fondos disponibles.`);
     },
     [],
@@ -239,12 +268,14 @@ export default function App() {
 
   const handleCreditFunds = useCallback((creditedUsdtCents: number, sourceLabel: string) => {
     setBalanceUsdtCents((prev) => prev + creditedUsdtCents);
+    setAvailableBalanceUsdtCents((prev) => prev + creditedUsdtCents);
     setToast(`${sourceLabel}: + ${formatDisplayAmount(creditedUsdtCents, 1)} USD₮ en tus fondos.`);
   }, []);
 
   const handleRecordClientCharge = useCallback((record: ChargeRecord) => {
     setChargeHistory((prev) => [record, ...prev]);
     setBalanceUsdtCents((prev) => prev + record.creditedUsdtCents);
+    setAvailableBalanceUsdtCents((prev) => prev + record.creditedUsdtCents);
     setToast(
       `Cobro acreditado (${record.refCode}): + ${formatDisplayAmount(record.creditedUsdtCents, 1)} USD₮`,
     );
@@ -369,6 +400,7 @@ export default function App() {
           onSelectCurrency={setDisplayCurrency}
           onPullFunds={handlePullFunds}
           onCreditFunds={handleCreditFunds}
+          onTravelerPurchaseComplete={handleTravelerPurchaseComplete}
           onRecordClientCharge={handleRecordClientCharge}
           onResetExternalBalance={handleResetExternalBalance}
           onToggleCall={toggleCall}

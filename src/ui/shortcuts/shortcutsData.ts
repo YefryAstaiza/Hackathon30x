@@ -435,15 +435,15 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
       {
         id: 'esim_global',
         title: 'Comprar eSIM',
-        subtitle: 'Activa planes de datos en +150 países sin cambiar tu tarjeta SIM.',
-        meta: 'Instalación digital en 1 min',
+        subtitle: 'Planes de datos de ejemplo para destinos seleccionados.',
+        meta: 'Instalación guiada',
         icon: 'smartphoneNfc',
       },
       {
         id: 'belo_travel',
-        title: 'Hospedajes 60% OFF (belo Travel)',
-        subtitle: 'Reserva hoteles y estadías con tarifas preferenciales pagando desde belo.',
-        meta: 'Hasta 60% de ahorro',
+        title: 'Hospedajes',
+        subtitle: 'Explora alojamientos de ejemplo y revisa sus condiciones.',
+        meta: 'Opciones para tu estadía',
         icon: 'bed',
       },
       {

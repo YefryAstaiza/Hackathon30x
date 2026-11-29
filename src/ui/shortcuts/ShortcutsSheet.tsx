@@ -28,6 +28,8 @@ import {
   TOPUP_FLOW_TITLES,
   TopUpFundsView,
 } from '../topUp/TopUpFundsView';
+import { TravelerFlow } from '../traveler/TravelerFlow';
+import type { TravelerFlowId } from '../../domain/travelerDemo';
 import {
   DISPLAY_CURRENCIES,
   type DisplayCurrencyId,
@@ -45,6 +47,7 @@ export type SheetRoute =
   | { view: 'receive_abroad'; flow: ReceiveAbroadFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'top_up'; flow: TopUpFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'client_charge'; flow: ClientChargeFlowId; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'traveler'; flow: TravelerFlowId; fromCatalog: boolean }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
@@ -60,6 +63,7 @@ interface ShortcutsSheetProps {
   onSelectCurrency: (currency: DisplayCurrencyId) => void;
   onPullFunds: (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => void;
   onCreditFunds: (creditedUsdtCents: number, sourceLabel: string) => void;
+  onTravelerPurchaseComplete: () => void;
   onRecordClientCharge: (record: ChargeRecord) => void;
   onResetExternalBalance: (platform: 'payoneer' | 'airtm') => void;
   onToggleCall: () => void;
@@ -86,6 +90,7 @@ export function ShortcutsSheet({
   onSelectCurrency,
   onPullFunds,
   onCreditFunds,
+  onTravelerPurchaseComplete,
   onRecordClientCharge,
   onResetExternalBalance,
   onToggleCall,
@@ -117,7 +122,9 @@ export function ShortcutsSheet({
     if (route.view === 'hub') {
       const firstOption = HUB_DEFINITIONS[route.hubId].options[0];
       setSelectedOptionId(
-        route.hubId === 'pagar_latam' || route.hubId === 'enviar_cripto'
+        route.hubId === 'pagar_latam' ||
+        route.hubId === 'enviar_cripto' ||
+        route.hubId === 'modo_viajero'
           ? null
           : firstOption
             ? firstOption.id
@@ -156,7 +163,9 @@ export function ShortcutsSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (
+      if (route.view === 'traveler') {
+        onNavigate({ view: 'hub', hubId: 'modo_viajero', fromCatalog: route.fromCatalog });
+      } else if (
         route.view === 'receive_abroad' ||
         route.view === 'top_up' ||
         route.view === 'client_charge'
@@ -189,7 +198,9 @@ export function ShortcutsSheet({
   const hub = route.view === 'hub' ? HUB_DEFINITIONS[route.hubId] : null;
   const activeOption =
     hub?.options.find((o) => o.id === selectedOptionId) ??
-    (hub?.id === 'pagar_latam' || hub?.id === 'enviar_cripto' ? undefined : hub?.options[0]);
+    (hub?.id === 'pagar_latam' ||
+    hub?.id === 'enviar_cripto' ||
+    hub?.id === 'modo_viajero' ? undefined : hub?.options[0]);
 
   return (
     <div
@@ -565,6 +576,53 @@ export function ShortcutsSheet({
           </>
         )}
 
+        {route.view === 'traveler' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <span className="hub-header-icon">
+                  <Icon name={route.flow === 'esim' ? 'smartphoneNfc' : 'bed'} size={24} stroke={2} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h1 id={titleId} className="sheet-title">
+                    {route.flow === 'esim' ? 'Comprar eSIM' : 'Hospedajes'}
+                  </h1>
+                  <span className="hub-consolidated-tag">Compra de ejemplo · Simulación</span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar Modo Viajero"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+            <div className="sheet-scroll">
+              <TravelerFlow
+                key={route.flow}
+                flow={route.flow}
+                displayCurrency={displayCurrency}
+                availableBalanceUsdtCents={availableBalanceUsdtCents}
+                onBackToHub={() =>
+                  onNavigate({ view: 'hub', hubId: 'modo_viajero', fromCatalog: route.fromCatalog })
+                }
+                onGoToTopUp={() =>
+                  onNavigate({
+                    view: 'top_up',
+                    flow: 'usdt',
+                    fromHub: 'modo_viajero',
+                    fromCatalog: route.fromCatalog,
+                  })
+                }
+                onPurchaseComplete={onTravelerPurchaseComplete}
+              />
+            </div>
+          </>
+        )}
+
         {route.view === 'hub' && hub && (
           <>
             <header className="sheet-header">
@@ -685,6 +743,7 @@ export function ShortcutsSheet({
               <div className="stack" style={{ gap: 8 }} role="group" aria-label={`Opciones agrupadas en ${hub.title}`}>
                 {hub.options.map((opt) => {
                   const isDirectDrilldown =
+                    hub.id === 'modo_viajero' ||
                     hub.id === 'retirar_plataformas' ||
                     hub.id === 'recargar_fondos' ||
                     hub.id === 'recargar_home' ||
@@ -702,6 +761,27 @@ export function ShortcutsSheet({
                       aria-pressed={isDirectDrilldown ? undefined : isSelected}
                       onClick={() => {
                         if (isDirectDrilldown) {
+                          if (hub.id === 'modo_viajero') {
+                            if (opt.id === 'esim_global') {
+                              onNavigate({
+                                view: 'traveler',
+                                flow: 'esim',
+                                fromCatalog: route.fromCatalog,
+                              });
+                              return;
+                            }
+                            if (opt.id === 'belo_travel') {
+                              onNavigate({
+                                view: 'traveler',
+                                flow: 'hotel',
+                                fromCatalog: route.fromCatalog,
+                              });
+                              return;
+                            }
+                            onSelectHubOption(`${hub.title} → ${opt.title}`);
+                            requestClose();
+                            return;
+                          }
                           if (opt.id === 'payment_link') {
                             onNavigate({
                               view: 'payment_link',
@@ -798,6 +878,7 @@ export function ShortcutsSheet({
                 hub.id !== 'recargar_fondos' &&
                 hub.id !== 'recargar_home' &&
                 hub.id !== 'belopay' &&
+                hub.id !== 'modo_viajero' &&
                 activeOption && (
                 <div className="hub-footer-actions">
                   {emergencyPaused && hub.protectsOnCall ? (
