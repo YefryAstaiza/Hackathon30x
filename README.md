@@ -1,10 +1,10 @@
 <div align="center">
 
-# Belo Claro
+<img src="docs/banner.svg" alt="Belo Claro: mapa de respaldo para quienes cobran del exterior" width="100%">
 
-**Mapa de respaldo para quienes cobran del exterior**
+<br>
 
-Prototipo móvil que muestra, antes de enviar soportes, qué dato declarado está respaldado por evidencia y cuál no.
+**Prototipo móvil que muestra, antes de enviar soportes, qué dato declarado está respaldado por evidencia y cuál no.**
 
 [Ver demo](#) · [Repositorio](https://github.com/YefryAstaiza/Hackathon30x) · [Reportar un problema](https://github.com/YefryAstaiza/Hackathon30x/issues)
 
@@ -16,6 +16,14 @@ Prototipo móvil que muestra, antes de enviar soportes, qué dato declarado est�
 </div>
 
 > **Aviso:** este proyecto usa únicamente datos y documentos sintéticos. No subas archivos reales, credenciales ni datos bancarios.
+
+<div align="center">
+  <img src="docs/screenshots/inicio.png" alt="Pantalla de inicio" width="23%">
+  <img src="docs/screenshots/mis-soportes.png" alt="Mis soportes" width="23%">
+  <img src="docs/screenshots/mapa-de-respaldo.png" alt="Mapa de respaldo" width="23%">
+  <img src="docs/screenshots/alerta-de-fraude.png" alt="Alerta de fraude" width="23%">
+<p><sub>Inicio · Mis soportes · Mapa de respaldo · Alertas. Todas las capturas usan datos sintéticos.</sub></p>
+</div>
 
 ## Tabla de contenido
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Belo Claro - Mapa de respaldo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b0fb8"/>
+      <stop offset="1" stop-color="#6d2be8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="1090" cy="40" r="170" fill="#ffffff" fill-opacity="0.06"/>
+  <circle cx="1010" cy="300" r="120" fill="#00e5b0" fill-opacity="0.12"/>
+  <text x="70" y="150" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#ffffff">Belo Claro</text>
+  <path d="M74 178 Q120 206 166 178" stroke="#00e5b0" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <text x="70" y="244" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" fill="#e9defc">Mapa de respaldo para quienes cobran del exterior</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="700">
+    <rect x="800" y="96" width="300" height="52" rx="26" fill="#e9fbf4"/>
+    <text x="826" y="130" fill="#0b6b4d">Coincide</text>
+    <rect x="800" y="164" width="300" height="52" rx="26" fill="#fff6dd"/>
+    <text x="826" y="198" fill="#8a4b00">Revisar diferencia</text>
+    <rect x="800" y="232" width="300" height="52" rx="26" fill="#eef1f6"/>
+    <text x="826" y="266" fill="#3b4558">Sin respaldo</text>
+  </g>
+</svg>
