@@ -263,8 +263,8 @@ export default function App() {
   }, []);
 
   const startExpediente = useCallback(() => {
-    setSheetRoute(null);
-    setScreen('expediente');
+    setScreen('inicio');
+    setSheetRoute({ view: 'expediente', fromCatalog: false });
   }, []);
 
   const startPlan = useCallback(() => {
@@ -410,8 +410,6 @@ export default function App() {
           <ExpedienteModule
             extractor={extractor}
             onBack={() => setScreen('inicio')}
-            callActive={callActive}
-            onToggleCall={toggleCall}
           />
         )}
       </main>
@@ -425,6 +423,7 @@ export default function App() {
       {sheetRoute && (
         <ShortcutsSheet
           route={sheetRoute}
+          extractor={extractor}
           balanceUsdtCents={balanceUsdtCents}
           externalBalances={externalBalances}
           chargeHistory={chargeHistory}
@@ -444,7 +443,6 @@ export default function App() {
           onToggleEmergencyPause={toggleEmergencyPause}
           onNavigate={setSheetRoute}
           onClose={closeSheet}
-          onStartExpediente={startExpediente}
           onStartAfterCollection={startAfterCollection}
           onOpenClientCheckout={openClientCheckoutInline}
           onSelectHubOption={(msg) => setToast(`Seleccionado: ${msg}`)}

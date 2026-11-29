@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DocumentExtractor } from '../../application/ports';
 import { type CaseId, loadDocument, SYNTHETIC_CASES } from '../../adapters/syntheticCases';
+import { readUploadedDocument } from '../../adapters/uploadedFileReader';
 import { buildAlerts } from '../../domain/alerts';
 import { buildBackingMap } from '../../domain/backingMap';
 import type { ClarificationId } from '../../domain/clarifications';
 import type { CaseDocument, DocKind, FieldKey } from '../../domain/types';
+import { Icon } from '../Icon';
 import { MapView } from './MapView';
 import { CompareModal, EditModal, HowItWorksModal, SnippetModal, UploadModal } from './Modals';
 import { CARDS, DOC_ORDER, SupportsView } from './SupportsView';
@@ -20,13 +22,15 @@ type ModalState =
 export function ExpedienteModule({
   extractor,
   onBack,
-  callActive: externalCallActive,
-  onToggleCall,
+  embedded = false,
+  helpSignal = 0,
+  onOpenCatalog,
 }: {
   extractor: DocumentExtractor;
   onBack: () => void;
-  callActive?: boolean;
-  onToggleCall?: () => void;
+  embedded?: boolean;
+  helpSignal?: number;
+  onOpenCatalog?: () => void;
 }) {
   const [caseId, setCaseId] = useState<CaseId>('camila_parcial');
   const [docsByKind, setDocsByKind] = useState<Partial<Record<DocKind, CaseDocument>>>({});
@@ -34,7 +38,6 @@ export function ExpedienteModule({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('soportes');
   const [clarifications, setClarifications] = useState<Partial<Record<FieldKey, ClarificationId>>>({});
-  const [internalCallActive, setInternalCallActive] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
   const attachmentUrls = useRef(new Set<string>());
 
@@ -43,9 +46,13 @@ export function ExpedienteModule({
     attachmentUrls.current.clear();
   }, []);
 
+  useEffect(() => {
+    if (helpSignal > 0) {
+      setModal({ type: 'how' });
+    }
+  }, [helpSignal]);
+
   const docs = useMemo(() => DOC_ORDER.flatMap((k) => (docsByKind[k] ? [docsByKind[k]] : [])), [docsByKind]);
-  const callActive = externalCallActive ?? internalCallActive;
-  const toggleCall = onToggleCall ?? (() => setInternalCallActive((v) => !v));
   const rows = useMemo(() => buildBackingMap(docs), [docs]);
   const alerts = useMemo(() => buildAlerts(docs), [docs]);
   const activeCase = SYNTHETIC_CASES.find((c) => c.id === caseId)!;
@@ -60,7 +67,7 @@ export function ExpedienteModule({
     setTab('soportes');
   }
 
-  function upload(kind: DocKind, file: File) {
+  async function upload(kind: DocKind, file: File): Promise<void> {
     const attachmentUrl = URL.createObjectURL(file);
     const previousUrl = docsByKind[kind]?.attachmentUrl;
     if (previousUrl) {
@@ -68,16 +75,14 @@ export function ExpedienteModule({
       attachmentUrls.current.delete(previousUrl);
     }
     attachmentUrls.current.add(attachmentUrl);
-    const doc: CaseDocument = {
-      id: `${caseId}-${kind}-${Date.now()}`,
-      kind,
-      title: file.name,
-      attachment: file,
-      attachmentUrl,
-      text: '',
-      fields: [],
-    };
-    setDocsByKind((all) => ({ ...all, [kind]: doc }));
+    try {
+      const doc = await readUploadedDocument(file, kind, caseId, extractor, attachmentUrl);
+      setDocsByKind((all) => ({ ...all, [kind]: doc }));
+    } catch (error) {
+      attachmentUrls.current.delete(attachmentUrl);
+      URL.revokeObjectURL(attachmentUrl);
+      throw error;
+    }
   }
 
   async function uploadAll() {
@@ -102,40 +107,76 @@ export function ExpedienteModule({
   const missing = 3 - docs.length;
 
   return (
-    <div className="stack">
-      <div className="topbar no-print">
-        <button className="btn-soft" onClick={onBack}>← Volver</button>
-        <button className="btn-soft" style={{ marginLeft: 'auto' }} onClick={() => setModal({ type: 'how' })}>✨ ¿Cómo funciona?</button>
-      </div>
-      <header className="stack" style={{ gap: 4 }}>
-        <h1 className="mod-title">Expediente de cobro</h1>
-        <p className="subtitle" style={{ margin: 0 }}>Ordena y revisa tus documentos antes de enviarlos a soporte</p>
-      </header>
-
-      <div className="stack no-print" style={{ gap: 6 }}>
-        <span className="tiny muted">Casos de ejemplo (datos sintéticos de Camila Andrade, freelancer en Popayán)</span>
-        <div className="case-bar">
-          {SYNTHETIC_CASES.map((c) => (
-            <button key={c.id} className="case-chip" aria-pressed={c.id === caseId} onClick={() => selectCase(c.id)}>{c.label}</button>
-          ))}
-        </div>
-        <span className="tiny muted">{activeCase.description}</span>
-      </div>
-
-      <button className="call-toggle no-print" aria-pressed={callActive} onClick={toggleCall}>
-        <span>📞 Simular llamada activa</span>
-        <span className="switch" aria-hidden="true" />
-      </button>
-      {callActive && (
-        <div className="alert-box" role="alert">
-          <strong>📞 Estás en una llamada.</strong> belo jamás te llamará ni te escribirá por WhatsApp. Si alguien al teléfono te pide mover, devolver o reenviar dinero, corta y escribe a soporte desde la app.
-          <p className="tiny" style={{ margin: '6px 0 0' }}>Simulación de llamada entrante para esta demo; no es una llamada telefónica real.</p>
-        </div>
+    <div className="stack" style={{ gap: 12 }}>
+      {!embedded && (
+        <>
+          <div className="topbar no-print">
+            <button type="button" className="btn-soft row" style={{ gap: 6 }} onClick={onBack}>
+              <Icon name="back" size={16} /> Volver
+            </button>
+            <button
+              type="button"
+              className="btn-soft row"
+              style={{ marginLeft: 'auto', gap: 6 }}
+              onClick={() => setModal({ type: 'how' })}
+            >
+              <Icon name="sparkles" size={15} /> ¿Cómo funciona?
+            </button>
+          </div>
+          <header className="stack" style={{ gap: 4 }}>
+            <h1 className="mod-title">Expediente de cobro</h1>
+          </header>
+        </>
       )}
 
+      <p className="hub-description no-print">
+        Ordena y cruza tu contrato, cuenta de cobro y comprobante antes de enviarlos a soporte.
+      </p>
+
       <div className="tabs no-print" role="tablist" aria-label="Vistas del expediente">
-        <button className="tab" role="tab" aria-selected={tab === 'soportes'} onClick={() => setTab('soportes')}>1. Mis Soportes</button>
-        <button className="tab" role="tab" aria-selected={tab === 'mapa'} onClick={() => setTab('mapa')}>2. Mapa de Respaldo</button>
+        <button
+          type="button"
+          className="tab"
+          role="tab"
+          aria-selected={tab === 'soportes'}
+          onClick={() => setTab('soportes')}
+        >
+          1. Mis Soportes
+        </button>
+        <button
+          type="button"
+          className="tab"
+          role="tab"
+          aria-selected={tab === 'mapa'}
+          onClick={() => setTab('mapa')}
+        >
+          2. Mapa de Respaldo
+        </button>
+      </div>
+
+      <div className="expediente-scenario-card no-print">
+        <div className="row between" style={{ gap: 6 }}>
+          <span className="tiny" style={{ fontWeight: 700, color: '#1E1E2D' }}>
+            Escenario de prueba
+          </span>
+          <span className="tiny muted">Datos sintéticos · Camila Andrade</span>
+        </div>
+        <div className="expediente-case-chips">
+          {SYNTHETIC_CASES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="case-chip"
+              aria-pressed={c.id === caseId}
+              onClick={() => selectCase(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <span className="tiny muted" style={{ lineHeight: 1.38 }}>
+          {activeCase.description}
+        </span>
       </div>
 
       {loadError && <div className="alert-box" role="alert">{loadError}</div>}
@@ -149,23 +190,33 @@ export function ExpedienteModule({
           onShowSnippet={(doc) => setModal({ type: 'snippet', doc })}
           onEdit={(doc) => setModal({ type: 'edit', doc })}
           onGoToMap={() => setTab('mapa')}
+          onOpenCatalog={onOpenCatalog}
         />
       )}
 
       {tab === 'mapa' && docs.length === 0 && (
-        <div className="card stack" style={{ textAlign: 'center' }}>
-          <span style={{ fontSize: 28 }} aria-hidden="true">📂</span>
-          <strong>Aún no hay soportes</strong>
-          <span className="small muted">Carga tus 3 documentos para ver qué respalda cada dato de tu cobro.</span>
-          <button className="btn btn-primary" onClick={() => setTab('soportes')}>📎 Ir a cargar mis soportes</button>
+        <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', padding: '24px 18px' }}>
+          <span className="hub-option-icon" aria-hidden="true">
+            <Icon name="folder" size={24} stroke={2} />
+          </span>
+          <strong style={{ fontSize: 16 }}>Aún no hay soportes cargados</strong>
+          <span className="small muted">
+            Adjunta tus 3 documentos (o usa el ejemplo precargado) para ver qué respalda cada dato de tu cobro.
+          </span>
+          <button type="button" className="btn btn-primary" onClick={() => setTab('soportes')}>
+            <Icon name="upload" size={18} stroke={2} /> Ir a cargar mis soportes
+          </button>
         </div>
       )}
+
       {tab === 'mapa' && docs.length > 0 && (
         <>
           {missing > 0 && (
-            <div className="info-box">
+            <div className="info-box no-print">
               Te {missing === 1 ? 'falta 1 soporte' : `faltan ${missing} soportes`}: el mapa solo compara lo que cargaste.{' '}
-              <button className="link small" onClick={() => setTab('soportes')}>Cargar ahora</button>
+              <button type="button" className="link small" onClick={() => setTab('soportes')}>
+                Cargar ahora
+              </button>
             </div>
           )}
           <MapView

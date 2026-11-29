@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { DocumentExtractor } from '../../application/ports';
 import type {
   ChargeRecord,
   ClientChargeFlowId,
@@ -16,6 +17,7 @@ import {
   CLIENT_CHARGE_TITLES,
   ClientChargesView,
 } from '../clientCharges/ClientChargesView';
+import { ExpedienteModule } from '../expediente/ExpedienteModule';
 import { Icon } from '../Icon';
 import { GiftCardsFlow } from '../giftCards/GiftCardsFlow';
 import { ExchangeSheet } from '../exchange/ExchangeSheet';
@@ -54,6 +56,7 @@ import {
 export type SheetRoute =
   | { view: 'catalog' }
   | { view: 'currency' }
+  | { view: 'expediente'; fromHub?: HubId; fromCatalog?: boolean }
   | { view: 'payment_link'; fromHub?: HubId; fromCatalog?: boolean }
   | { view: 'gift_cards'; optionId: string; fromHub: HubId; fromCatalog: boolean }
   | { view: 'savings' | 'auto_buy'; fromHub: HubId; fromCatalog: boolean }
@@ -68,6 +71,7 @@ export type SheetRoute =
 
 interface ShortcutsSheetProps {
   route: SheetRoute;
+  extractor: DocumentExtractor;
   balanceUsdtCents: number;
   externalBalances: { payoneer: number; airtm: number };
   chargeHistory: ChargeRecord[];
@@ -87,7 +91,6 @@ interface ShortcutsSheetProps {
   onToggleEmergencyPause: () => void;
   onNavigate: (route: SheetRoute) => void;
   onClose: () => void;
-  onStartExpediente: () => void;
   onStartAfterCollection: () => void;
   onOpenClientCheckout: (payload: PaymentLinkPayload) => void;
   onSelectHubOption: (message: string) => void;
@@ -96,6 +99,7 @@ interface ShortcutsSheetProps {
 
 export function ShortcutsSheet({
   route,
+  extractor,
   balanceUsdtCents,
   externalBalances,
   chargeHistory,
@@ -115,7 +119,6 @@ export function ShortcutsSheet({
   onToggleEmergencyPause,
   onNavigate,
   onClose,
-  onStartExpediente,
   onStartAfterCollection,
   onOpenClientCheckout,
   onSelectHubOption,
@@ -125,6 +128,7 @@ export function ShortcutsSheet({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [closing, setClosing] = useState(false);
   const paymentOrder = usePaymentOrder();
+  const [expedienteHelpTick, setExpedienteHelpTick] = useState(0);
 
   // Focus management: focus close button on initial open and restore focus to invoker on unmount.
   useEffect(() => {
@@ -170,6 +174,7 @@ export function ShortcutsSheet({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
       if (route.view === 'traveler') {
         onNavigate({ view: 'hub', hubId: 'modo_viajero', fromCatalog: route.fromCatalog });
@@ -191,6 +196,10 @@ export function ShortcutsSheet({
         route.view === 'client_charge'
       ) {
         onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog });
+      } else if (route.view === 'expediente' && route.fromHub) {
+        onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: Boolean(route.fromCatalog) });
+      } else if (route.view === 'expediente' && route.fromCatalog) {
+        onNavigate({ view: 'catalog' });
       } else if (route.view === 'payment_link' && route.fromHub) {
         onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: Boolean(route.fromCatalog) });
       } else if (route.view === 'hub' && route.fromCatalog) {
@@ -205,7 +214,7 @@ export function ShortcutsSheet({
 
   function handleShortcutAction(action: ShortcutAction) {
     if (action.type === 'expediente') {
-      onStartExpediente();
+      onNavigate({ view: 'expediente', fromCatalog: true });
       return;
     }
     if (action.type === 'after_collection') {
@@ -298,7 +307,7 @@ export function ShortcutsSheet({
 
   return (
     <div
-      className="sheet-backdrop no-print"
+      className={`sheet-backdrop ${route.view === 'expediente' ? '' : 'no-print'}`}
       data-closing={closing ? '' : undefined}
       onClick={requestClose}
     >
@@ -310,9 +319,81 @@ export function ShortcutsSheet({
         data-closing={closing ? '' : undefined}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sheet-drag-bar" aria-hidden="true">
+        <div className="sheet-drag-bar no-print" aria-hidden="true">
           <span className="sheet-drag-handle" />
         </div>
+
+        {route.view === 'expediente' && (
+          <>
+            <header className="sheet-header no-print">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                {(route.fromHub || route.fromCatalog) && (
+                  <button
+                    type="button"
+                    className="sheet-icon-btn"
+                    onClick={() => {
+                      if (route.fromHub) {
+                        onNavigate({
+                          view: 'hub',
+                          hubId: route.fromHub,
+                          fromCatalog: Boolean(route.fromCatalog),
+                        });
+                      } else {
+                        onNavigate({ view: 'catalog' });
+                      }
+                    }}
+                    aria-label="Volver al panel anterior"
+                  >
+                    <Icon name="back" size={20} />
+                  </button>
+                )}
+                <span className="hub-header-icon">
+                  <Icon name="folderCheck" size={24} stroke={2} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    <h1 id={titleId} className="sheet-title">Expediente de cobro</h1>
+                    <span className="badge-inline-new">Nuevo</span>
+                  </div>
+                  <span className="hub-consolidated-tag">Pre-validación documental de cobros</span>
+                </div>
+              </div>
+              <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="sheet-icon-btn"
+                  onClick={() => setExpedienteHelpTick((n) => n + 1)}
+                  aria-label="¿Cómo funciona Expediente de cobro?"
+                >
+                  <Icon name="help" size={19} />
+                </button>
+                <button
+                  ref={closeBtnRef}
+                  type="button"
+                  className="sheet-icon-btn"
+                  onClick={requestClose}
+                  aria-label="Cerrar Expediente de cobro"
+                >
+                  <Icon name="close" size={20} />
+                </button>
+              </div>
+            </header>
+
+            <div className="sheet-scroll">
+              <ExpedienteModule
+                embedded
+                extractor={extractor}
+                onBack={requestClose}
+                helpSignal={expedienteHelpTick}
+                onOpenCatalog={
+                  !route.fromCatalog && !route.fromHub
+                    ? () => onNavigate({ view: 'catalog' })
+                    : undefined
+                }
+              />
+            </div>
+          </>
+        )}
 
         {route.view === 'catalog' && (
           <>
@@ -616,7 +697,13 @@ export function ShortcutsSheet({
                 onConfirmPull={onPullFunds}
                 onResetExternalBalance={onResetExternalBalance}
                 onGoHome={requestClose}
-                onStartExpediente={onStartExpediente}
+                onStartExpediente={() =>
+                  onNavigate({
+                    view: 'expediente',
+                    fromHub: route.fromHub,
+                    fromCatalog: route.fromCatalog,
+                  })
+                }
               />
             </div>
           </>
@@ -739,7 +826,13 @@ export function ShortcutsSheet({
                     fromCatalog: route.fromCatalog,
                   })
                 }
-                onStartExpediente={onStartExpediente}
+                onStartExpediente={() =>
+                  onNavigate({
+                    view: 'expediente',
+                    fromHub: route.fromHub,
+                    fromCatalog: route.fromCatalog,
+                  })
+                }
                 onGoHome={requestClose}
               />
             </div>
@@ -960,7 +1053,13 @@ export function ShortcutsSheet({
                 <button
                   type="button"
                   className="hub-expediente-cta"
-                  onClick={onStartExpediente}
+                  onClick={() =>
+                    onNavigate({
+                      view: 'expediente',
+                      fromHub: hub.id,
+                      fromCatalog: route.fromCatalog,
+                    })
+                  }
                 >
                   <span className="hub-option-icon">
                     <Icon name="folderCheck" size={22} stroke={2} />
