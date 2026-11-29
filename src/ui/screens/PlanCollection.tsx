@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { formatMoney, parseMoney } from '../../domain/money';
-import { planCollection } from '../../domain/plan';
-import { RULES_CHECKED_ON } from '../../domain/rails';
+import { planCollection, type Fact, type PlanChannel, type PlanPriority, type PlanTag } from '../../domain/plan';
+import { RULES_CHECKED_ON, THIRD_PARTY_USD_CAP_CENTS } from '../../domain/rails';
 import type { PayerKind } from '../../domain/types';
 import { Icon } from '../Icon';
+import { Collapsible } from '../expediente/Collapsible';
 
 const PAYERS: Array<{ value: PayerKind; label: string }> = [
   { value: 'empresa', label: 'Una empresa' },
@@ -11,13 +12,40 @@ const PAYERS: Array<{ value: PayerKind; label: string }> = [
   { value: 'propia', label: 'Una cuenta mía' },
 ];
 
+const CHANNELS: Array<{ value: PlanChannel; label: string }> = [
+  { value: 'transfer', label: 'Por transferencia bancaria' },
+  { value: 'platform', label: 'En una plataforma' },
+];
+
+const PRIORITIES: Array<{ value: PlanPriority; label: string }> = [
+  { value: 'speed', label: 'Que llegue ya' },
+  { value: 'cost', label: 'Pagar menos' },
+];
+
+const TAG_LABELS: Record<PlanTag, string> = { fastest: 'Más rápido', cheapest: 'Menor comisión de belo' };
+
+function FactList({ title, facts }: { title: string; facts: Fact[] }) {
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <span className="small" style={{ fontWeight: 600, color: 'var(--muted)' }}>{title}</span>
+      <ul className="plan-facts">
+        {facts.map((x) => <li key={x.text} title={`Fuente: ${x.source}`}>{x.text}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 const CHECKED_ON = RULES_CHECKED_ON.split('-').reverse().join('/');
 
 export function PlanCollection({ onBack, onStartCase }: { onBack: () => void; onStartCase: () => void }) {
   const [amount, setAmount] = useState('1.800,00');
   const [payer, setPayer] = useState<PayerKind>('empresa');
+  const [priority, setPriority] = useState<PlanPriority>('speed');
+  const [channel, setChannel] = useState<PlanChannel>('transfer');
   const money = parseMoney(`USD ${amount}`);
-  const options = money ? planCollection({ amount: money, payerKind: payer }) : [];
+  const options = money ? planCollection({ amount: money, payerKind: payer, priority, channel }) : [];
+  // Who pays only changes the result above the third-party cap, and only for bank transfers; otherwise the question would do nothing.
+  const askPayer = channel === 'transfer' && money !== null && money.cents > THIRD_PARTY_USD_CAP_CENTS;
 
   return (
     <div className="stack">
@@ -29,11 +57,50 @@ export function PlanCollection({ onBack, onStartCase }: { onBack: () => void; on
 
       <section className="card stack">
         <div className="field">
+          <span className="small" style={{ fontWeight: 600, color: 'var(--muted)' }}>¿Dónde te paga tu cliente?</span>
+          {channel === 'platform' && (
+            <span className="tiny muted">Estas opciones aplican si tu cliente ya te pagó dentro de la plataforma y retiras tu saldo a belo.</span>
+          )}
+          <div className="chips" role="radiogroup" aria-label="Dónde te paga tu cliente">
+            {CHANNELS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                role="radio"
+                aria-checked={channel === c.value}
+                className={`chip ${channel === c.value ? 'on' : ''}`}
+                onClick={() => setChannel(c.value)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <span className="small" style={{ fontWeight: 600, color: 'var(--muted)' }}>¿Qué te importa más?</span>
+          <div className="chips" role="radiogroup" aria-label="Qué te importa más">
+            {PRIORITIES.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                role="radio"
+                aria-checked={priority === p.value}
+                className={`chip ${priority === p.value ? 'on' : ''}`}
+                onClick={() => setPriority(p.value)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
           <label htmlFor="plan-amount">¿Cuánto vas a cobrar? (USD)</label>
           <input id="plan-amount" className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
+        {askPayer && (
         <div className="field">
           <span className="small" style={{ fontWeight: 600, color: 'var(--muted)' }}>¿Quién te va a pagar?</span>
+          <span className="tiny muted">Con este monto, quién paga cambia qué opciones se acreditan.</span>
           <div className="chips" role="radiogroup" aria-label="Quién te va a pagar">
             {PAYERS.map((p) => (
               <button
@@ -49,26 +116,39 @@ export function PlanCollection({ onBack, onStartCase }: { onBack: () => void; on
             ))}
           </div>
         </div>
+        )}
       </section>
 
       {!money && <p className="small" role="alert" style={{ margin: 0, color: 'var(--amber-ink)' }}>Escribe un monto como 1.800,00.</p>}
 
-      {options.map((o, i) => (
-        <section key={o.rail} className={`card stack plan-option ${o.returned ? 'returned' : ''}`} aria-label={o.label}>
-          <div className="row between">
-            <strong style={{ fontSize: 17 }}>{o.label.charAt(0).toUpperCase() + o.label.slice(1)}</strong>
-            {o.returned
-              ? <span className="pill pill-amber"><Icon name="alert" size={14} stroke={3} />No se acredita</span>
-              : i === 0 && options.filter((x) => !x.returned).length > 1 && <span className="pill pill-mint">Menor comisión</span>}
-          </div>
-          <div className="plan-figures">
-            <div><span className="muted tiny">Comisión</span><strong>{formatMoney(o.fee)}</strong></div>
-            <div><span className="muted tiny">Te llega</span><strong>{o.returned ? '—' : `${formatMoney(o.net).replace('USD ', '')} USDC`}</strong></div>
-          </div>
+      {options.map((o) => (
+        <Collapsible
+          key={o.rail}
+          label={o.label}
+          className={`stack plan-option ${o.returned ? 'returned' : ''}`}
+          header={
+            <div className="stack" style={{ gap: 8 }}>
+              <div className="row between">
+                <strong style={{ fontSize: 17 }}>{o.label.charAt(0).toUpperCase() + o.label.slice(1)}</strong>
+                {o.returned && <span className="pill pill-amber"><Icon name="alert" size={14} stroke={3} />No se acredita</span>}
+              </div>
+              {o.tags.length > 0 && (
+                <div className="chips">{o.tags.map((t) => <span key={t} className="pill pill-mint">{TAG_LABELS[t]}</span>)}</div>
+              )}
+              <div className="plan-figures">
+                <div><span className="muted tiny">Comisión de belo</span><strong>{formatMoney(o.fee)}</strong></div>
+                <div><span className="muted tiny">Te llega</span><strong>{o.returned ? '—' : `${formatMoney(o.net).replace('USD ', '')} USDC`}</strong></div>
+              </div>
+              <span className="small muted">{o.speed.text}</span>
+            </div>
+          }
+        >
           {o.notes.map((n) => (
-            <div key={n} className="evidence"><span className="muted"><Icon name="alert" size={16} /></span><span>{n}</span></div>
+            <div key={n.text} className="evidence" title={`Fuente: ${n.source}`}><span className="muted"><Icon name="alert" size={16} /></span><span>{n.text}</span></div>
           ))}
-        </section>
+          <FactList title="Ventajas" facts={o.pros} />
+          <FactList title="A tener en cuenta" facts={o.cons} />
+        </Collapsible>
       ))}
 
       {money && (

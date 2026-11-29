@@ -18,6 +18,7 @@ export const RAILS: Record<Rail, RailInfo> = {
   fednow: { label: 'FedNow', fee: { fixedCents: 300 }, source: 'Cuenta en dólares: ACH y FedNow, 3 USD por transacción' },
   wire: { label: 'Wire', fee: { fixedCents: 2000 }, source: 'Cuenta en dólares: Wire, 20 USD por transacción' },
   payoneer: { label: 'retiro desde Payoneer', fee: { basisPoints: 400 }, source: 'Servicio de retiro desde Payoneer: comisión del 4%' },
+  airtm: { label: 'retiro desde Airtm', fee: { fixedCents: 0 }, source: 'Retiros desde Airtm (Stellar USDC): comisión 0%' },
   sepa: { label: 'SEPA', source: 'Cuenta en euros: solo cuentas propias, nómina o empresas' },
   bre_b: { label: 'Bre-B', source: 'Términos de operaciones con Bre-B' },
 };

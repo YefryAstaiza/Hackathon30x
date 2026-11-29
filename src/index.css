@@ -857,3 +857,4 @@ input, textarea, select { font: inherit; color: inherit; }
 .plan-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .plan-figures > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .plan-figures strong { font-size: 17px; }
+.plan-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
