@@ -18,7 +18,12 @@ import { Notifications } from './ui/screens/Notifications';
 import { LoginFlow } from './ui/screens/LoginFlow';
 import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
-import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
+import {
+  BASE_BALANCE_USDT_CENTS,
+  type DisplayCurrencyId,
+  formatDisplayAmount,
+  type HubId,
+} from './ui/shortcuts/shortcutsData';
 
 type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
 
@@ -35,6 +40,11 @@ export default function App() {
 
   const [screen, setScreen] = useState<Screen>('login');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
+  const [balanceUsdtCents, setBalanceUsdtCents] = useState<number>(BASE_BALANCE_USDT_CENTS);
+  const [externalBalances, setExternalBalances] = useState<{ payoneer: number; airtm: number }>({
+    payoneer: 180000,
+    airtm: 45000,
+  });
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [callActive, setCallActive] = useState(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
@@ -88,6 +98,25 @@ export default function App() {
     setUrlCheckout(null);
   }, []);
 
+  const handlePullFunds = useCallback(
+    (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => {
+      setExternalBalances((prev) => ({
+        ...prev,
+        [platform]: Math.max(0, prev[platform] - grossCents),
+      }));
+      setBalanceUsdtCents((prev) => prev + netCents);
+      setToast(`+ ${formatDisplayAmount(netCents, 1)} USD₮ sumados a tus Fondos disponibles.`);
+    },
+    [],
+  );
+
+  const handleResetExternalBalance = useCallback((platform: 'payoneer' | 'airtm') => {
+    setExternalBalances((prev) => ({
+      ...prev,
+      [platform]: platform === 'payoneer' ? 180000 : 45000,
+    }));
+  }, []);
+
   const toggleEmergencyPause = useCallback(() => {
     setEmergencyPaused((prev) => {
       const next = !prev;
@@ -139,6 +168,7 @@ export default function App() {
         )}
         {screen === 'inicio' && (
           <Home
+            balanceUsdtCents={balanceUsdtCents}
             displayCurrency={displayCurrency}
             emergencyPaused={emergencyPaused}
             onOpenCurrencySelector={() => setSheetRoute({ view: 'currency' })}
@@ -186,10 +216,14 @@ export default function App() {
       {sheetRoute && (
         <ShortcutsSheet
           route={sheetRoute}
+          balanceUsdtCents={balanceUsdtCents}
+          externalBalances={externalBalances}
           displayCurrency={displayCurrency}
           callActive={callActive}
           emergencyPaused={emergencyPaused}
           onSelectCurrency={setDisplayCurrency}
+          onPullFunds={handlePullFunds}
+          onResetExternalBalance={handleResetExternalBalance}
           onToggleCall={() => setCallActive((v) => !v)}
           onToggleEmergencyPause={toggleEmergencyPause}
           onNavigate={setSheetRoute}
