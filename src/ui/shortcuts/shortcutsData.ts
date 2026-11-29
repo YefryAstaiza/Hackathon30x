@@ -456,9 +456,9 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
       },
       {
         id: 'uber_travel',
-        title: 'Gift Card Uber',
-        subtitle: 'Carga créditos de viaje al instante sin depender de tarjetas internacionales.',
-        meta: 'Código inmediato',
+        title: 'Gift Card Transporte',
+        subtitle: 'Saldo prepago para movilidad y viajes. Categoría de ejemplo en este prototipo.',
+        meta: 'Categoría de ejemplo',
         icon: 'gift',
       },
     ],

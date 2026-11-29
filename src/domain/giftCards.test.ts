@@ -158,4 +158,14 @@ describe('honest copy', () => {
     expect(text).not.toContain('exclusivos');
     expect(HUB_DEFINITIONS.gift_cards.options.map((o) => o.id)).toEqual(['gc_uber', 'gc_steam', 'gc_otras', 'beneficios_belo']);
   });
+
+  it('names the Modo Viajero gift card by category, like the Gift Cards hub', () => {
+    const option = HUB_DEFINITIONS.modo_viajero.options.find((o) => o.id === 'uber_travel');
+    expect(option?.title).toBe('Gift Card Transporte');
+    const text = flatten([option?.title, option?.subtitle, option?.meta]).join(' ').toLowerCase();
+    expect(text).not.toMatch(/uber|steam/);
+    expect(text).not.toContain('al instante');
+    expect(text).not.toContain('código inmediato');
+    expect(text).not.toContain('sin depender');
+  });
 });

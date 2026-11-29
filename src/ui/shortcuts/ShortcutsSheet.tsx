@@ -251,6 +251,11 @@ export function ShortcutsSheet({
       onNavigate({ view: 'gift_cards', optionId: option.id, fromHub: hub.id, fromCatalog });
       return;
     }
+    if (hub.id === 'modo_viajero' && option.id === 'uber_travel') {
+      // Same flow as the Gift Cards hub, opened on the Transporte category.
+      onNavigate({ view: 'gift_cards', optionId: 'gc_uber', fromHub: hub.id, fromCatalog });
+      return;
+    }
     if (hub.id === 'cambiar_orden') {
       onNavigate({ view: option.id === 'intercambiar' ? 'exchange' : 'payment_order', fromHub: hub.id, fromCatalog });
       return;
