@@ -1468,3 +1468,31 @@ input, textarea, select { font: inherit; color: inherit; }
   font-size: 13px;
   line-height: 1.45;
 }
+
+/* ---------- Cobrar a clientes (QR mostrador + Conciliación) ---------- */
+.qr-stage-card {
+  background: #ffffff;
+  border: 1.5px solid #d9c9fb;
+  border-radius: 20px;
+  padding: 16px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(108, 43, 217, 0.06);
+}
+.qr-svg-frame {
+  padding: 10px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.receipt-log-card {
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(108, 43, 217, 0.05);
+}

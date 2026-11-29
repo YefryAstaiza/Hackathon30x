@@ -1,4 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type {
+  ChargeRecord,
+  ClientChargeFlowId,
+} from '../../domain/clientCharges';
 import type { PaymentLinkPayload } from '../../domain/paymentLink';
 import {
   mapOptionToReceiveFlow,
@@ -8,6 +12,10 @@ import {
   mapOptionToTopUpFlow,
   type TopUpFlowId,
 } from '../../domain/topUpFunds';
+import {
+  CLIENT_CHARGE_TITLES,
+  ClientChargesView,
+} from '../clientCharges/ClientChargesView';
 import { Icon } from '../Icon';
 import { PaymentLinkForm } from '../paymentLink/PaymentLinkForm';
 import {
@@ -34,18 +42,21 @@ export type SheetRoute =
   | { view: 'payment_link'; fromHub?: HubId; fromCatalog?: boolean }
   | { view: 'receive_abroad'; flow: ReceiveAbroadFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'top_up'; flow: TopUpFlowId; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'client_charge'; flow: ClientChargeFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
   route: SheetRoute;
   balanceUsdtCents: number;
   externalBalances: { payoneer: number; airtm: number };
+  chargeHistory: ChargeRecord[];
   displayCurrency: DisplayCurrencyId;
   callActive: boolean;
   emergencyPaused: boolean;
   onSelectCurrency: (currency: DisplayCurrencyId) => void;
   onPullFunds: (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => void;
   onCreditFunds: (creditedUsdtCents: number, sourceLabel: string) => void;
+  onRecordClientCharge: (record: ChargeRecord) => void;
   onResetExternalBalance: (platform: 'payoneer' | 'airtm') => void;
   onToggleCall: () => void;
   onToggleEmergencyPause: () => void;
@@ -62,12 +73,14 @@ export function ShortcutsSheet({
   route,
   balanceUsdtCents,
   externalBalances,
+  chargeHistory,
   displayCurrency,
   callActive,
   emergencyPaused,
   onSelectCurrency,
   onPullFunds,
   onCreditFunds,
+  onRecordClientCharge,
   onResetExternalBalance,
   onToggleCall,
   onToggleEmergencyPause,
@@ -131,7 +144,11 @@ export function ShortcutsSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (route.view === 'receive_abroad' || route.view === 'top_up') {
+      if (
+        route.view === 'receive_abroad' ||
+        route.view === 'top_up' ||
+        route.view === 'client_charge'
+      ) {
         onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog });
       } else if (route.view === 'payment_link' && route.fromHub) {
         onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: Boolean(route.fromCatalog) });
@@ -467,6 +484,73 @@ export function ShortcutsSheet({
           </>
         )}
 
+        {route.view === 'client_charge' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <button
+                  type="button"
+                  className="sheet-icon-btn"
+                  onClick={() =>
+                    onNavigate({
+                      view: 'hub',
+                      hubId: route.fromHub,
+                      fromCatalog: route.fromCatalog,
+                    })
+                  }
+                  aria-label="Volver a Cobrar a clientes"
+                >
+                  <Icon name="back" size={20} />
+                </button>
+                <span className="hub-header-icon">
+                  <Icon
+                    name={CLIENT_CHARGE_TITLES[route.flow].icon}
+                    size={24}
+                    stroke={2}
+                  />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h1 id={titleId} className="sheet-title">
+                    {CLIENT_CHARGE_TITLES[route.flow].title}
+                  </h1>
+                  <span className="hub-consolidated-tag">
+                    {CLIENT_CHARGE_TITLES[route.flow].subtitle}
+                  </span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar panel"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+
+            <div className="sheet-scroll">
+              <ClientChargesView
+                flow={route.flow}
+                displayCurrency={displayCurrency}
+                beloBalanceCents={balanceUsdtCents}
+                chargeHistory={chargeHistory}
+                onCompleteQrCharge={onRecordClientCharge}
+                onOpenReceiptsLog={() =>
+                  onNavigate({
+                    view: 'client_charge',
+                    flow: 'receipts_log',
+                    fromHub: route.fromHub,
+                    fromCatalog: route.fromCatalog,
+                  })
+                }
+                onStartExpediente={onStartExpediente}
+                onGoHome={requestClose}
+              />
+            </div>
+          </>
+        )}
+
         {route.view === 'hub' && hub && (
           <>
             <header className="sheet-header">
@@ -578,7 +662,8 @@ export function ShortcutsSheet({
                   const isDirectDrilldown =
                     hub.id === 'retirar_plataformas' ||
                     hub.id === 'recargar_fondos' ||
-                    hub.id === 'recargar_home';
+                    hub.id === 'recargar_home' ||
+                    hub.id === 'belopay';
                   const isSelected = !isDirectDrilldown && activeOption?.id === opt.id;
                   const metaText =
                     opt.id === 'monedas_pago'
@@ -592,6 +677,23 @@ export function ShortcutsSheet({
                       aria-pressed={isDirectDrilldown ? undefined : isSelected}
                       onClick={() => {
                         if (isDirectDrilldown) {
+                          if (opt.id === 'payment_link') {
+                            onNavigate({
+                              view: 'payment_link',
+                              fromHub: hub.id,
+                              fromCatalog: route.fromCatalog,
+                            });
+                            return;
+                          }
+                          if (opt.id === 'merchant_qr' || opt.id === 'receipts_log') {
+                            onNavigate({
+                              view: 'client_charge',
+                              flow: opt.id,
+                              fromHub: hub.id,
+                              fromCatalog: route.fromCatalog,
+                            });
+                            return;
+                          }
                           const receiveFlow = mapOptionToReceiveFlow(opt.id);
                           if (receiveFlow) {
                             onNavigate({
@@ -670,6 +772,7 @@ export function ShortcutsSheet({
                 hub.id !== 'retirar_plataformas' &&
                 hub.id !== 'recargar_fondos' &&
                 hub.id !== 'recargar_home' &&
+                hub.id !== 'belopay' &&
                 activeOption && (
                 <div className="hub-footer-actions">
                   {emergencyPaused && hub.protectsOnCall ? (

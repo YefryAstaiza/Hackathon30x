@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SyntheticExtractor } from './adapters/syntheticExtractor';
 import {
+  type ChargeRecord,
+  INITIAL_CHARGE_HISTORY,
+} from './domain/clientCharges';
+import {
   buildPaymentLinkUrl,
   parsePaymentLinkSearch,
   type PaymentLinkPayload,
@@ -45,6 +49,7 @@ export default function App() {
     payoneer: 180000,
     airtm: 45000,
   });
+  const [chargeHistory, setChargeHistory] = useState<ChargeRecord[]>(INITIAL_CHARGE_HISTORY);
   const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [callActive, setCallActive] = useState(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
@@ -115,6 +120,14 @@ export default function App() {
     setToast(`${sourceLabel}: + ${formatDisplayAmount(creditedUsdtCents, 1)} USD₮ en tus fondos.`);
   }, []);
 
+  const handleRecordClientCharge = useCallback((record: ChargeRecord) => {
+    setChargeHistory((prev) => [record, ...prev]);
+    setBalanceUsdtCents((prev) => prev + record.creditedUsdtCents);
+    setToast(
+      `Cobro acreditado (${record.refCode}): + ${formatDisplayAmount(record.creditedUsdtCents, 1)} USD₮`,
+    );
+  }, []);
+
   const handleResetExternalBalance = useCallback((platform: 'payoneer' | 'airtm') => {
     setExternalBalances((prev) => ({
       ...prev,
@@ -141,6 +154,7 @@ export default function App() {
           <ClientCheckoutScreen
             payload={urlCheckout.payload}
             onBackToApp={urlCheckout.openedInline ? exitClientCheckout : undefined}
+            onPaymentCompleted={urlCheckout.openedInline ? handleRecordClientCharge : undefined}
           />
         </main>
       </div>
@@ -223,12 +237,14 @@ export default function App() {
           route={sheetRoute}
           balanceUsdtCents={balanceUsdtCents}
           externalBalances={externalBalances}
+          chargeHistory={chargeHistory}
           displayCurrency={displayCurrency}
           callActive={callActive}
           emergencyPaused={emergencyPaused}
           onSelectCurrency={setDisplayCurrency}
           onPullFunds={handlePullFunds}
           onCreditFunds={handleCreditFunds}
+          onRecordClientCharge={handleRecordClientCharge}
           onResetExternalBalance={handleResetExternalBalance}
           onToggleCall={() => setCallActive((v) => !v)}
           onToggleEmergencyPause={toggleEmergencyPause}

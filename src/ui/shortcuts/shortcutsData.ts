@@ -308,6 +308,7 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
     icon: 'store',
     consolidatedBadge: 'Cobros comerciales unificados',
     description: 'Cobra a tus clientes por link o QR en pesos, reales o cripto.',
+    suggestsExpediente: true,
     options: [
       {
         id: 'payment_link',
