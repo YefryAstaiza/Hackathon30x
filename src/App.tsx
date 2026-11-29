@@ -6,7 +6,7 @@ import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
-import type { HubId } from './ui/shortcuts/shortcutsData';
+import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
 
 type Screen = 'inicio' | 'ayuda' | 'pausa' | 'expediente';
 
@@ -14,6 +14,7 @@ export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
   const [screen, setScreen] = useState<Screen>('inicio');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
+  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [callActive, setCallActive] = useState(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -66,7 +67,9 @@ export default function App() {
       <main className={`screen ${showNav ? 'with-nav' : ''}`} inert={isSheetOpen || undefined}>
         {screen === 'inicio' && (
           <Home
+            displayCurrency={displayCurrency}
             emergencyPaused={emergencyPaused}
+            onOpenCurrencySelector={() => setSheetRoute({ view: 'currency' })}
             onStartCase={startExpediente}
             onOpenCatalog={() => setSheetRoute({ view: 'catalog' })}
             onOpenHub={openHub}
@@ -102,8 +105,10 @@ export default function App() {
       {sheetRoute && (
         <ShortcutsSheet
           route={sheetRoute}
+          displayCurrency={displayCurrency}
           callActive={callActive}
           emergencyPaused={emergencyPaused}
+          onSelectCurrency={setDisplayCurrency}
           onToggleCall={() => setCallActive((v) => !v)}
           onToggleEmergencyPause={toggleEmergencyPause}
           onNavigate={setSheetRoute}
