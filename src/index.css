@@ -91,6 +91,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .subtitle { font-size: 15px; color: var(--muted); margin: 4px 0 0; line-height: 1.45; }
 .section-label { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin: 8px 4px 0; }
 .amount { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.amount-compact { font-size: 27px; }
 
 .icon-btn {
   width: 40px; height: 40px; border-radius: 50%; border: 0;
@@ -115,6 +116,42 @@ input, textarea, select { font: inherit; color: inherit; }
 .pill-violet { background: var(--violet-soft); color: var(--violet); }
 .pill-amber { background: var(--amber); color: var(--amber-ink); }
 .pill-gray { background: var(--gray-soft); color: var(--gray-ink); }
+.pill-currency {
+  border: 1px solid var(--line);
+  background: var(--violet-soft);
+  color: var(--violet);
+  padding: 6px 11px 6px 12px;
+  gap: 4px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.pill-currency:hover {
+  border-color: #d9c9fb;
+  background: #ebe3ff;
+}
+.currency-code-badge {
+  min-width: 52px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: var(--violet-soft);
+  color: #6c2bd9;
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.currency-yield-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--mint);
+  color: var(--mint-ink);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
 
 .avatar {
   width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #5a1be0);
