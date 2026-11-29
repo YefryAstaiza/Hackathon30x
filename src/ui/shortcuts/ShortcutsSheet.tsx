@@ -232,6 +232,14 @@ export function ShortcutsSheet({
       onNavigate({ view: 'shield', section: option.id === 'detector_llamadas' ? 'detector' : 'pause', fromHub: hub.id, fromCatalog });
       return;
     }
+    if (hub.id === 'giro_global') {
+      const transferFlow =
+        option.id === 'sepa_eur' ? 'sepa' : option.id === 'bolivares' ? 'bolivares' : option.id === 'latam_50' ? 'latam' : null;
+      if (transferFlow) {
+        onNavigate({ view: 'global_transfer', flow: transferFlow, fromCatalog: route.view === 'hub' ? route.fromCatalog : false });
+        return;
+      }
+    }
     if (emergencyPaused && hub.protectsOnCall) {
       onNavigate({ view: 'hub', hubId: 'escudo_vivo', fromCatalog: route.view === 'hub' ? route.fromCatalog : false });
       return;
