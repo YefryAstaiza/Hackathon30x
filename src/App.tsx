@@ -5,20 +5,22 @@ import { ExpedienteModule } from './ui/expediente/ExpedienteModule';
 import { HelpCenter } from './ui/screens/HelpCenter';
 import { Home } from './ui/screens/Home';
 import { PausedAccount } from './ui/screens/PausedAccount';
+import { PlanCollection } from './ui/screens/PlanCollection';
 import { AgentChat } from './ui/screens/AgentChat';
 import { Profile } from './ui/screens/Profile';
 import { Notifications } from './ui/screens/Notifications';
 import { LoginFlow } from './ui/screens/LoginFlow';
 import { WelcomeScreen } from './ui/screens/WelcomeScreen';
 import { type SheetRoute, ShortcutsSheet } from './ui/shortcuts/ShortcutsSheet';
-import type { HubId } from './ui/shortcuts/shortcutsData';
+import type { DisplayCurrencyId, HubId } from './ui/shortcuts/shortcutsData';
 
-type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente';
+type Screen = 'login' | 'welcome' | 'inicio' | 'ayuda' | 'chat' | 'perfil' | 'notificaciones' | 'pausa' | 'expediente' | 'plan';
 
 export default function App() {
   const extractor = useMemo(() => new SyntheticExtractor(), []);
   const [screen, setScreen] = useState<Screen>('login');
   const [sheetRoute, setSheetRoute] = useState<SheetRoute | null>(null);
+  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrencyId>('usdt');
   const [callActive, setCallActive] = useState(false);
   const [emergencyPaused, setEmergencyPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -43,6 +45,11 @@ export default function App() {
   const startExpediente = useCallback(() => {
     setSheetRoute(null);
     setScreen('expediente');
+  }, []);
+
+  const startPlan = useCallback(() => {
+    setSheetRoute(null);
+    setScreen('plan');
   }, []);
 
   const toggleEmergencyPause = useCallback(() => {
@@ -83,14 +90,18 @@ export default function App() {
         )}
         {screen === 'inicio' && (
           <Home
+            displayCurrency={displayCurrency}
             emergencyPaused={emergencyPaused}
+            onOpenCurrencySelector={() => setSheetRoute({ view: 'currency' })}
             onStartCase={startExpediente}
+            onPlan={startPlan}
             onOpenCatalog={() => setSheetRoute({ view: 'catalog' })}
             onOpenHub={openHub}
             onOpenProfile={() => setScreen('perfil')}
             onNotifications={() => setScreen('notificaciones')}
           />
         )}
+        {screen === 'plan' && <PlanCollection onBack={() => setScreen('inicio')} onStartCase={startExpediente} />}
         {screen === 'ayuda' && (
           <HelpCenter
             onBack={() => setScreen('inicio')}
@@ -126,8 +137,10 @@ export default function App() {
       {sheetRoute && (
         <ShortcutsSheet
           route={sheetRoute}
+          displayCurrency={displayCurrency}
           callActive={callActive}
           emergencyPaused={emergencyPaused}
+          onSelectCurrency={setDisplayCurrency}
           onToggleCall={() => setCallActive((v) => !v)}
           onToggleEmergencyPause={toggleEmergencyPause}
           onNavigate={setSheetRoute}

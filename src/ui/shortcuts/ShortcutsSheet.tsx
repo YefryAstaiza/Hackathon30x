@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../Icon';
 import {
+  BASE_BALANCE_USDT_CENTS,
+  DISPLAY_CURRENCIES,
+  type DisplayCurrencyId,
+  formatDisplayAmount,
   HUB_DEFINITIONS,
   type HubId,
   type ShortcutAction,
@@ -9,12 +13,15 @@ import {
 
 export type SheetRoute =
   | { view: 'catalog' }
+  | { view: 'currency' }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
   route: SheetRoute;
+  displayCurrency: DisplayCurrencyId;
   callActive: boolean;
   emergencyPaused: boolean;
+  onSelectCurrency: (currency: DisplayCurrencyId) => void;
   onToggleCall: () => void;
   onToggleEmergencyPause: () => void;
   onNavigate: (route: SheetRoute) => void;
@@ -27,8 +34,10 @@ const INITIAL_PAYMENT_ORDER = ['USD₮', 'Pesos', 'BTC'];
 
 export function ShortcutsSheet({
   route,
+  displayCurrency,
   callActive,
   emergencyPaused,
+  onSelectCurrency,
   onToggleCall,
   onToggleEmergencyPause,
   onNavigate,
@@ -171,6 +180,79 @@ export function ShortcutsSheet({
                       </button>
                     ))}
                   </div>
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+
+        {route.view === 'currency' && (
+          <>
+            <header className="sheet-header">
+              <div>
+                <h1 id={titleId} className="sheet-title">Moneda de visualización</h1>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar selector de moneda"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+
+            <div className="sheet-scroll stack" style={{ gap: 14 }}>
+              <div className="notice notice-violet" style={{ padding: '10px 12px' }}>
+                <Icon name="shieldCheck" size={18} stroke={2} />
+                <span>
+                  Solo cambia en qué moneda lees tu saldo total (<strong>1.728,00 USD₮</strong>). Tus fondos reales no se convierten ni tienen costo.
+                </span>
+              </div>
+
+              {(
+                [
+                  { key: 'principales', label: 'Principales' },
+                  { key: 'latam', label: 'Latinoamérica' },
+                ] as const
+              ).map((grp) => (
+                <section key={grp.key} className="stack" style={{ gap: 8 }}>
+                  <h2 className="shortcut-block-title" style={{ padding: '0 2px' }}>{grp.label}</h2>
+                  {DISPLAY_CURRENCIES.filter((c) => c.group === grp.key).map((c) => {
+                    const isSelected = c.id === displayCurrency;
+                    const preview = formatDisplayAmount(BASE_BALANCE_USDT_CENTS, c.ratePerUsdt);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="hub-option-card"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          onSelectCurrency(c.id);
+                          requestClose();
+                        }}
+                      >
+                        <span className="currency-code-badge">{c.code}</span>
+                        <span className="hub-option-body">
+                          <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                            <span className="hub-option-title">{c.name}</span>
+                            {c.yieldRate && (
+                              <span className="currency-yield-pill">
+                                <Icon name="trend" size={12} stroke={2.2} /> {c.yieldRate}
+                              </span>
+                            )}
+                          </span>
+                          <span className="hub-option-subtitle">
+                            {c.id === 'usdt' ? `${preview} ${c.code}` : `≈ ${preview} ${c.code}`}
+                          </span>
+                        </span>
+                        <span className="hub-option-check" aria-hidden="true">
+                          {isSelected ? <Icon name="check" size={18} stroke={2} /> : <Icon name="chevron" size={18} stroke={2} />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </section>
               ))}
             </div>

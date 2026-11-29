@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASE_BALANCE_USDT_CENTS,
+  DISPLAY_CURRENCIES,
+  formatDisplayAmount,
   HOME_SHORTCUTS,
   HUB_DEFINITIONS,
   SHORTCUT_SECTIONS,
@@ -61,5 +64,21 @@ describe('Centralized belo shortcuts', () => {
       'Hospedajes 60% OFF (belo Travel)',
       'Gift Card Uber',
     ]);
+  });
+
+  it('formats display currencies cleanly from the 1.728,00 USD₮ base balance', () => {
+    expect(DISPLAY_CURRENCIES.map((c) => c.code)).toEqual([
+      'USD₮',
+      'COLt',
+      'BRLt',
+      'EUR',
+      'MEXt',
+      'CHLt',
+      'BOLt',
+      'ARGt',
+      'PERt',
+    ]);
+    expect(formatDisplayAmount(BASE_BALANCE_USDT_CENTS, 1)).toBe('1.728,00');
+    expect(formatDisplayAmount(BASE_BALANCE_USDT_CENTS, 4200)).toBe('7.257.600,00');
   });
 });

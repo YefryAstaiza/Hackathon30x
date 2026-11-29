@@ -27,7 +27,7 @@ export interface ExtractedField {
 }
 
 /** Payment rails belo publishes rules for. */
-export type Rail = 'ach' | 'fednow' | 'wire' | 'payoneer' | 'sepa' | 'bre_b';
+export type Rail = 'ach' | 'fednow' | 'wire' | 'payoneer' | 'airtm' | 'sepa' | 'bre_b';
 
 /** Who owns the account the money came from. Chosen by the person. */
 export type PayerKind = 'empresa' | 'persona' | 'propia';
