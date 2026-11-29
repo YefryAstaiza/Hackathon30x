@@ -220,9 +220,9 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
       },
       {
         id: 'pesos_local',
-        title: 'Recargar pesos (Bre-B / local)',
-        subtitle: 'Transferencia inmediata desde cuentas o billeteras locales.',
-        meta: 'Acreditación al instante',
+        title: 'Recargar moneda local',
+        subtitle: 'Ingresa pesos, reales, soles o bolivianos sin comisión.',
+        meta: '7 países habilitados',
         icon: 'arrowDownToLine',
       },
       {
@@ -281,8 +281,8 @@ export const HUB_DEFINITIONS: Record<HubId, HubDefinition> = {
     options: [
       {
         id: 'breb_local',
-        title: 'Recargar pesos (Bre-B / local)',
-        subtitle: 'Usa tu llave Bre-B o transferencia bancaria local.',
+        title: 'Recargar moneda local',
+        subtitle: 'Colombia, Brasil, México, Chile, Bolivia, Argentina y Perú.',
         meta: 'Sin comisión de ingreso',
         icon: 'arrowDownToLine',
       },

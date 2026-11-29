@@ -4,12 +4,20 @@ import {
   mapOptionToReceiveFlow,
   type ReceiveAbroadFlowId,
 } from '../../domain/receiveAbroad';
+import {
+  mapOptionToTopUpFlow,
+  type TopUpFlowId,
+} from '../../domain/topUpFunds';
 import { Icon } from '../Icon';
 import { PaymentLinkForm } from '../paymentLink/PaymentLinkForm';
 import {
   RECEIVE_FLOW_TITLES,
   ReceiveAbroadView,
 } from '../receiveAbroad/ReceiveAbroadView';
+import {
+  TOPUP_FLOW_TITLES,
+  TopUpFundsView,
+} from '../topUp/TopUpFundsView';
 import {
   DISPLAY_CURRENCIES,
   type DisplayCurrencyId,
@@ -25,6 +33,7 @@ export type SheetRoute =
   | { view: 'currency' }
   | { view: 'payment_link'; fromHub?: HubId; fromCatalog?: boolean }
   | { view: 'receive_abroad'; flow: ReceiveAbroadFlowId; fromHub: HubId; fromCatalog: boolean }
+  | { view: 'top_up'; flow: TopUpFlowId; fromHub: HubId; fromCatalog: boolean }
   | { view: 'hub'; hubId: HubId; fromCatalog: boolean };
 
 interface ShortcutsSheetProps {
@@ -36,6 +45,7 @@ interface ShortcutsSheetProps {
   emergencyPaused: boolean;
   onSelectCurrency: (currency: DisplayCurrencyId) => void;
   onPullFunds: (platform: 'payoneer' | 'airtm', grossCents: number, netCents: number) => void;
+  onCreditFunds: (creditedUsdtCents: number, sourceLabel: string) => void;
   onResetExternalBalance: (platform: 'payoneer' | 'airtm') => void;
   onToggleCall: () => void;
   onToggleEmergencyPause: () => void;
@@ -57,6 +67,7 @@ export function ShortcutsSheet({
   emergencyPaused,
   onSelectCurrency,
   onPullFunds,
+  onCreditFunds,
   onResetExternalBalance,
   onToggleCall,
   onToggleEmergencyPause,
@@ -120,7 +131,7 @@ export function ShortcutsSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (route.view === 'receive_abroad') {
+      if (route.view === 'receive_abroad' || route.view === 'top_up') {
         onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: route.fromCatalog });
       } else if (route.view === 'payment_link' && route.fromHub) {
         onNavigate({ view: 'hub', hubId: route.fromHub, fromCatalog: Boolean(route.fromCatalog) });
@@ -399,6 +410,63 @@ export function ShortcutsSheet({
           </>
         )}
 
+        {route.view === 'top_up' && (
+          <>
+            <header className="sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <button
+                  type="button"
+                  className="sheet-icon-btn"
+                  onClick={() =>
+                    onNavigate({
+                      view: 'hub',
+                      hubId: route.fromHub,
+                      fromCatalog: route.fromCatalog,
+                    })
+                  }
+                  aria-label="Volver a Recargar fondos"
+                >
+                  <Icon name="back" size={20} />
+                </button>
+                <span className="hub-header-icon">
+                  <Icon
+                    name={TOPUP_FLOW_TITLES[route.flow].icon}
+                    size={24}
+                    stroke={2}
+                  />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h1 id={titleId} className="sheet-title">
+                    {TOPUP_FLOW_TITLES[route.flow].title}
+                  </h1>
+                  <span className="hub-consolidated-tag">
+                    {TOPUP_FLOW_TITLES[route.flow].subtitle}
+                  </span>
+                </div>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="sheet-icon-btn"
+                onClick={requestClose}
+                aria-label="Cerrar panel"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </header>
+
+            <div className="sheet-scroll">
+              <TopUpFundsView
+                flow={route.flow}
+                displayCurrency={displayCurrency}
+                beloBalanceCents={balanceUsdtCents}
+                onCreditFunds={onCreditFunds}
+                onGoHome={requestClose}
+              />
+            </div>
+          </>
+        )}
+
         {route.view === 'hub' && hub && (
           <>
             <header className="sheet-header">
@@ -507,7 +575,10 @@ export function ShortcutsSheet({
 
               <div className="stack" style={{ gap: 8 }} role="group" aria-label={`Opciones agrupadas en ${hub.title}`}>
                 {hub.options.map((opt) => {
-                  const isDirectDrilldown = hub.id === 'retirar_plataformas';
+                  const isDirectDrilldown =
+                    hub.id === 'retirar_plataformas' ||
+                    hub.id === 'recargar_fondos' ||
+                    hub.id === 'recargar_home';
                   const isSelected = !isDirectDrilldown && activeOption?.id === opt.id;
                   const metaText =
                     opt.id === 'monedas_pago'
@@ -526,6 +597,16 @@ export function ShortcutsSheet({
                             onNavigate({
                               view: 'receive_abroad',
                               flow: receiveFlow,
+                              fromHub: hub.id,
+                              fromCatalog: route.fromCatalog,
+                            });
+                            return;
+                          }
+                          const topUpFlow = mapOptionToTopUpFlow(opt.id);
+                          if (topUpFlow) {
+                            onNavigate({
+                              view: 'top_up',
+                              flow: topUpFlow,
                               fromHub: hub.id,
                               fromCatalog: route.fromCatalog,
                             });
@@ -585,7 +666,11 @@ export function ShortcutsSheet({
                 </button>
               )}
 
-              {hub.id !== 'escudo_vivo' && hub.id !== 'retirar_plataformas' && activeOption && (
+              {hub.id !== 'escudo_vivo' &&
+                hub.id !== 'retirar_plataformas' &&
+                hub.id !== 'recargar_fondos' &&
+                hub.id !== 'recargar_home' &&
+                activeOption && (
                 <div className="hub-footer-actions">
                   {emergencyPaused && hub.protectsOnCall ? (
                     <button

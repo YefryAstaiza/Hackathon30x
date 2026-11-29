@@ -110,6 +110,11 @@ export default function App() {
     [],
   );
 
+  const handleCreditFunds = useCallback((creditedUsdtCents: number, sourceLabel: string) => {
+    setBalanceUsdtCents((prev) => prev + creditedUsdtCents);
+    setToast(`${sourceLabel}: + ${formatDisplayAmount(creditedUsdtCents, 1)} USD₮ en tus fondos.`);
+  }, []);
+
   const handleResetExternalBalance = useCallback((platform: 'payoneer' | 'airtm') => {
     setExternalBalances((prev) => ({
       ...prev,
@@ -223,6 +228,7 @@ export default function App() {
           emergencyPaused={emergencyPaused}
           onSelectCurrency={setDisplayCurrency}
           onPullFunds={handlePullFunds}
+          onCreditFunds={handleCreditFunds}
           onResetExternalBalance={handleResetExternalBalance}
           onToggleCall={() => setCallActive((v) => !v)}
           onToggleEmergencyPause={toggleEmergencyPause}
