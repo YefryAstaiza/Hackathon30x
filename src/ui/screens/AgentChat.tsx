@@ -1,115 +1,214 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { BELITO_QUICK_QUESTIONS, getBelitoReply } from '../../domain/belitoAssistant';
 import { Icon } from '../Icon';
 
 interface AgentChatProps {
   onBack: () => void;
 }
 
+type ChatMessage =
+  | { id: string; sender: 'user'; text: string }
+  | { id: string; sender: 'belito'; text: string; escalated: boolean; ticketCode?: string };
+
 export function AgentChat({ onBack }: AgentChatProps) {
+  const inputId = useId();
   const [started, setStarted] = useState(false);
   const [message, setMessage] = useState('');
-  const [sentMessages, setSentMessages] = useState<string[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [typing, setTyping] = useState(false);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const threadRef = useRef<HTMLDivElement>(null);
+  const replyTimerRef = useRef<number | null>(null);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (started && threadRef.current) {
       threadRef.current.scrollTop = threadRef.current.scrollHeight;
     }
-  }, [started, sentMessages]);
+  }, [started, messages, typing]);
 
-  function sendMessage() {
-    const trimmed = message.trim();
+  function dispatchQuestion(rawText: string) {
+    const trimmed = rawText.trim();
     if (!trimmed) return;
-    setSentMessages((current) => [...current, trimmed]);
+
+    seqRef.current += 1;
+    const currentSeq = seqRef.current;
+    const userMsg: ChatMessage = {
+      id: `usr-${Date.now()}-${currentSeq}`,
+      sender: 'user',
+      text: trimmed,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
     setMessage('');
+    setTyping(true);
+
+    if (replyTimerRef.current !== null) {
+      window.clearTimeout(replyTimerRef.current);
+    }
+
+    replyTimerRef.current = window.setTimeout(() => {
+      const reply = getBelitoReply(trimmed, currentSeq);
+      const botMsg: ChatMessage = {
+        id: `bot-${Date.now()}-${currentSeq}`,
+        sender: 'belito',
+        text: reply.text,
+        escalated: reply.escalated,
+        ticketCode: reply.ticketCode,
+      };
+      setMessages((prev) => [...prev, botMsg]);
+      setTyping(false);
+      setLiveAnnouncement(`belito respondió: ${reply.text}`);
+      replyTimerRef.current = null;
+    }, 420);
   }
 
   return (
     <div className="agent-chat">
+      <div className="visually-hidden" aria-live="polite" aria-atomic="true">
+        {liveAnnouncement}
+      </div>
+
       <header className="agent-chat-header">
-        <button className="agent-chat-back" onClick={onBack} aria-label="Volver">
-          <Icon name="back" size={25} />
+        <button type="button" className="agent-chat-back" onClick={onBack} aria-label="Volver a Inicio">
+          <Icon name="back" size={20} />
         </button>
-        <span className="agent-chat-robot"><img className="belito-image" src="/belito.png" alt="" /></span>
+        <span className="agent-chat-robot">
+          <img className="belito-image" src="/belito.png" alt="" />
+          <span className="agent-chat-online-dot" aria-hidden="true" />
+        </span>
         <div className="agent-chat-name">
-          <strong>belito</strong>
-          <span>El equipo también puede ayudar</span>
+          <h1 className="agent-chat-title">belito</h1>
+          <span>Soporte oficial de belo · El equipo también ayuda</span>
         </div>
       </header>
 
       <div className="agent-chat-thread" ref={threadRef}>
-        {!started && <div className="agent-chat-day">Contanos cómo te podemos ayudar 👀</div>}
+        {!started && <div className="agent-chat-day">Contanos cómo te podemos ayudar</div>}
         <article className="agent-chat-message">
           <div className="agent-chat-author">
             <span className="agent-chat-robot small"><img className="belito-image" src="/belito.png" alt="" /></span>
             <strong>belito • AI Agent</strong>
           </div>
           <p className="agent-chat-greeting">
-            ¡Hola! <span aria-hidden="true">👋</span> Soy belito, el <strong>único soporte oficial</strong> de belo 🚀
+            ¡Hola! <span aria-hidden="true">👋</span> Soy belito, el <strong>único soporte oficial</strong> de belo.
           </p>
           <p>
-            Estoy acá para responder tus dudas y ayudarte con lo que necesites, ¿listo para empezar?
+            Estoy acá para responder tus dudas sobre cobros, envíos, comisiones o respaldos. ¿Empezamos?
           </p>
         </article>
+
         {started && (
           <>
             <div className="agent-chat-user-message">
-              <span aria-hidden="true">👉</span> Comencemos
+              Comencemos
             </div>
+
             <article className="agent-chat-message agent-chat-followup">
               <div className="agent-chat-author">
                 <span className="agent-chat-robot small"><img className="belito-image" src="/belito.png" alt="" /></span>
                 <strong>belito • AI Agent</strong>
               </div>
               <p>
-                <strong>¡Ojo con las imitaciones! 👀</strong><br />
-                No estoy en <strong>WhatsApp</strong> ni <strong>Telegram</strong>. Tampoco te vamos a escribir por Instagram fuera de nuestra cuenta oficial.
-                <br />Toda <strong>comunicación oficial</strong> es enviada a través de correos con el dominio <strong>@belo.app</strong>.
-                <br />Toda la info y nuestras redes están siempre en <strong><u>belo.app</u></strong> 🚀
+                <strong>¡Ojo con las imitaciones!</strong> No estoy en <strong>WhatsApp</strong> ni <strong>Telegram</strong>, ni te llamaremos por teléfono. Toda comunicación oficial sale desde <strong>@belo.app</strong>.
               </p>
             </article>
+
             <article className="agent-chat-message agent-chat-followup agent-chat-instructions">
-              <p>¡Qué bueno verte por acá! ¿Cómo puedo ayudarte? 💜</p>
-              <p>
-                👉 <strong>Indicá el motivo de tu contacto en un solo mensaje, como en los ejemplos de abajo:</strong>
-              </p>
-              <ul>
-                <li>¿Cómo hago para enviar <strong>pesos</strong> o la moneda local en el exterior?</li>
-                <li>No recibí mi depósito en <strong>dólares</strong> realizado por un tercero.</li>
-                <li>Hice un cobro con <strong>Pix</strong> y aparece en proceso.</li>
-              </ul>
-              <p><strong>💡 No envíes imágenes.</strong></p>
+              <p><strong>Toca una consulta rápida o escribe tu pregunta abajo:</strong></p>
+              <div className="belito-quick-list" role="group" aria-label="Consultas frecuentes sugeridas">
+                {BELITO_QUICK_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="belito-quick-chip"
+                    onClick={() => dispatchQuestion(q)}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+              <p className="agent-chat-hint">Si consultas algo fuera de mi alcance, derivaré tu caso a soporte humano.</p>
             </article>
-            {sentMessages.map((sentMessage, index) => (
-              <div className="agent-chat-user-message" key={`${index}-${sentMessage}`}>{sentMessage}</div>
-            ))}
+
+            {messages.map((item) =>
+              item.sender === 'user' ? (
+                <div className="agent-chat-user-message" key={item.id}>
+                  {item.text}
+                </div>
+              ) : (
+                <article className="agent-chat-message belito-reply-card" key={item.id}>
+                  <div className="agent-chat-author">
+                    <span className="agent-chat-robot small">
+                      <img className="belito-image" src="/belito.png" alt="" />
+                    </span>
+                    <strong>belito • AI Agent</strong>
+                  </div>
+                  {item.escalated && (
+                    <div className="belito-escalated-badge">
+                      <Icon name="shieldCheck" size={13} stroke={2.2} />
+                      <span>Caso {item.ticketCode} · Escalado a soporte</span>
+                    </div>
+                  )}
+                  <p>{item.text}</p>
+                </article>
+              ),
+            )}
+
+            {typing && (
+              <div className="belito-typing-bubble" aria-hidden="true">
+                <span className="belito-dot" />
+                <span className="belito-dot" />
+                <span className="belito-dot" />
+              </div>
+            )}
           </>
         )}
       </div>
 
-      {!started ? (
-        <div className="agent-chat-footer">
-          <button className="agent-chat-start" onClick={() => setStarted(true)}>
-            <span aria-hidden="true">👉</span> Comencemos
+      <div className="agent-chat-bottom-bar">
+        {!started ? (
+          <button type="button" className="btn btn-primary agent-chat-start-btn" onClick={() => setStarted(true)}>
+            Comencemos
           </button>
-        </div>
-      ) : (
-        <form className="agent-chat-composer" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}>
-          <input
-            aria-label="Escribe un mensaje"
-            placeholder="Escribe un mensaje..."
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-          />
-          <button className="agent-chat-tool agent-chat-mic" type="button" aria-label="Grabar audio">
-            <Icon name="mic" size={21} />
-          </button>
-          <button className="agent-chat-tool agent-chat-send" type="submit" aria-label="Enviar mensaje">
-            <Icon name="send" size={21} />
-          </button>
-        </form>
-      )}
-
+        ) : (
+          <form
+            className="agent-chat-composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              dispatchQuestion(message);
+            }}
+          >
+            <label htmlFor={inputId} className="visually-hidden">
+              Escribe un mensaje para belito
+            </label>
+            <input
+              id={inputId}
+              placeholder="Escribe tu pregunta..."
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+            />
+            <button className="agent-chat-tool agent-chat-mic" type="button" aria-label="Grabar audio">
+              <Icon name="mic" size={18} />
+            </button>
+            <button
+              className="agent-chat-send-pill"
+              type="submit"
+              aria-label="Enviar mensaje"
+            >
+              <Icon name="send" size={16} stroke={2.2} />
+            </button>
+          </form>
+        )}
+      </div>
     </div>
   );
 }
